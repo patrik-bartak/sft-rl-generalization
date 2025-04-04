@@ -1,6 +1,13 @@
 # ml-4-se-lab/jb-verl
 
+```
+RUN python3 -m pip install virtualenv && \
+    python3 -m virtualenv ./.venv && \
+    ./.venv/bin/pip install -e ./
+```
 
+TODO: 
+1. add .env with wandb key
 
 ## Getting Started
 
