@@ -1,12 +1,12 @@
 #!/bin/bash
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=verl/trainer/runtime_env.yaml \
+    --runtime-env=verl/trainer/runtime_env_jb.yaml \
     -- \
     python3 examples/data_preprocess/kexercises.py --local_dir /home/user/data/kexercises
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=verl/trainer/runtime_env.yaml \
+    --runtime-env=verl/trainer/runtime_env_jb.yaml \
     -- \
     python3 -m verl.trainer.main_ppo \
     trainer.n_gpus_per_node=8 \
