@@ -1,12 +1,12 @@
 #!/bin/bash
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=verl/trainer/runtime_env.yaml \
+    --runtime-env=verl/trainer/runtime_env_jb.yaml \
     -- \
     python3 examples/data_preprocess/gsm8k.py --local_dir /home/user/data/gsm8k
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=verl/trainer/runtime_env.yaml \
+    --runtime-env=verl/trainer/runtime_env_jb.yaml \
     -- \
     python3 -m verl.trainer.main_ppo \
     trainer.n_gpus_per_node=8 \
@@ -28,7 +28,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     critic.model.path=Qwen/Qwen2.5-0.5B-Instruct \
     critic.ppo_micro_batch_size_per_gpu=4 \
     algorithm.kl_ctrl.kl_coef=0.001 \
-    trainer.logger=['wandb'] \
+    trainer.logger=['console'] \
     trainer.project_name=rl_verl \
     trainer.experiment_name=gsm8k \
     trainer.val_before_train=False \
