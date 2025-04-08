@@ -32,6 +32,7 @@ transformers = "*"
 wandb = "*"
 vllm = "*"
 mxeval = { git = "https://github.com/JetBrains-Research/mxeval.git", tag = "fix" }
+jsonlines = "^4.0.0"
 
 # Below are optional extras
 pytest = { version = "*", optional = true }
