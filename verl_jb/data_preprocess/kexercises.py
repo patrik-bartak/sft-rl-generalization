@@ -42,8 +42,8 @@ if __name__ == '__main__':
 
     dataset = datasets.load_dataset(data_source, 'default')
 
+    print("Kexercises: For now, train and test are the same")
     train_dataset = dataset['train']
-    print("For now, train and test are the same")
     test_dataset = dataset['train']
 
     instruction = "Output the solution as a self-contained set of Kotlin functions that start with ```kotlin and end with ```"
