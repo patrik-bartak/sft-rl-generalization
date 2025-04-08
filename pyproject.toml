@@ -31,6 +31,18 @@ transformers = "*"
 wandb = "*"
 mxeval = { git = "https://github.com/JetBrains-Research/mxeval.git", tag = "fix" }
 
+# Below are optional (everything in )
+pytest = { version = "*", optional = true }
+yapf = { version = "*", optional = true }
+py-spy = { version = "*", optional = true }
+mathruler = { version = "*", optional = true }
+liger-kernel = { version = "*", optional = true }
+flash-attn = { version = "*", optional = true }
+math-verify = { version = "*", optional = true }
+vllm = { version = "*", optional = true }
+sglang = { version = "*", optional = true }
+torch-memory-saver = { version = "*", optional = true }
+
 [tool.poetry.extras]
 test = ["pytest", "yapf", "py-spy"]
 prime = ["pyext"]
