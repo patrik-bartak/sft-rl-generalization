@@ -15,6 +15,7 @@
 Note that we don't combine the main with ray_trainer as ray_trainer is used by other main.
 """
 from verl.trainer.ppo.ray_trainer import RayPPOTrainer
+from verl_jb.trainer.ppo.custom_eval_ray_trainer import CustomEvalRayPPOTrainer
 
 import os
 import ray
@@ -182,7 +183,9 @@ class TaskRunner:
                                            reward_fn_key=config.data.reward_fn_key)
         resource_pool_manager = ResourcePoolManager(resource_pool_spec=resource_pool_spec, mapping=mapping)
 
-        trainer = RayPPOTrainer(config=config,
+        if config.trainer.use_custom_eval:
+            print("Using trainer class: CustomEvalRayPPOTrainer")
+            trainer = CustomEvalRayPPOTrainer(config=config,
                                 tokenizer=tokenizer,
                                 processor=processor,
                                 role_worker_mapping=role_worker_mapping,
@@ -190,6 +193,17 @@ class TaskRunner:
                                 ray_worker_group_cls=ray_worker_group_cls,
                                 reward_fn=reward_fn,
                                 val_reward_fn=val_reward_fn)
+        else:
+            print("Using trainer class: RayPPOTrainer")
+            trainer = RayPPOTrainer(config=config,
+                                 tokenizer=tokenizer,
+                                 processor=processor,
+                                 role_worker_mapping=role_worker_mapping,
+                                resource_pool_manager=resource_pool_manager,
+                                ray_worker_group_cls=ray_worker_group_cls,
+                                reward_fn=reward_fn,
+                                val_reward_fn=val_reward_fn)
+
         trainer.init_workers()
         trainer.fit()
 

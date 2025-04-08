@@ -1,7 +1,10 @@
 from verl.utils.reward_score.kotlin_compiler import extract_kotlin_code_block, get_remote_compiler_response
 
 
-def compute_score_from_kotlin_compiler(data_sources, solution_strs, ground_truths, extra_infos):
+def compute_score_from_kotlin_compiler(data_sources, solution_strs, ground_truths, extra_infos) -> list[float] | list[dict]:
+    """
+    Return can either be a list of float scores, or a list of dicts that contain a score key and any other extra information. 
+    """
 
     kotlin_codes = [extract_kotlin_code_block(solution_str) for solution_str in solution_strs]
 
