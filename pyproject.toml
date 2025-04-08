@@ -26,20 +26,20 @@ pybind11 = "*"
 pylatexenc = "*"
 ray = { version = ">=2.10", extras = ["default"] }
 tensordict = "<=0.6.2"
+torch = "*"
 torchdata = "*"
 transformers = "*"
 wandb = "*"
+vllm = "*"
+liger-kernel = "*"
 mxeval = { git = "https://github.com/JetBrains-Research/mxeval.git", tag = "fix" }
 
-# Below are optional (everything in )
+# Below are optional extras
 pytest = { version = "*", optional = true }
 yapf = { version = "*", optional = true }
 py-spy = { version = "*", optional = true }
 mathruler = { version = "*", optional = true }
-liger-kernel = { version = "*", optional = true }
-flash-attn = { version = "*", optional = true }
 math-verify = { version = "*", optional = true }
-vllm = { version = "*", optional = true }
 sglang = { version = "*", optional = true }
 torch-memory-saver = { version = "*", optional = true }
 
@@ -47,7 +47,7 @@ torch-memory-saver = { version = "*", optional = true }
 test = ["pytest", "yapf", "py-spy"]
 prime = ["pyext"]
 geo = ["mathruler"]
-gpu = ["liger-kernel", "flash-attn"]
+gpu = ["torch", "liger-kernel", "flash-attn"]
 math = ["math-verify"]
 vllm = ["tensordict", "vllm"]
 sglang = ["tensordict", "sglang", "torch-memory-saver"]
