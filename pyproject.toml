@@ -31,7 +31,6 @@ torchdata = "*"
 transformers = "*"
 wandb = "*"
 vllm = "*"
-liger-kernel = "*"
 mxeval = { git = "https://github.com/JetBrains-Research/mxeval.git", tag = "fix" }
 
 # Below are optional extras

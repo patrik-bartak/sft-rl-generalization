@@ -74,7 +74,7 @@ WORKDIR /home/user
 RUN poetry about
 RUN poetry install --only main --no-root
 # Install flash-attn with build isolation disabled to ensure torch is available during build
-RUN pip install flash-attn --no-build-isolation
+RUN pip install flash-attn liger-kernel --no-build-isolation
 
 # Fix permissions on the mxeval package directory
 RUN chown -R 1000:1000 /usr/local/lib/python3.12/site-packages/
