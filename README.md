@@ -11,15 +11,14 @@ TODO:
 
 ## Getting Started
 
-Download links:
+Copy `verl/trainer/runtime_env.yaml` into `verl_jb/trainer/runtime_env_jb.yaml` and add env vars such as wandb key, aws key, hf token. 
 
-SSH clone URL: ssh://git@git.jetbrains.team/ml-4-se-lab/jb-verl.git
+Run `poetry install` to install requirements. 
 
-HTTPS clone URL: https://git.jetbrains.team/ml-4-se-lab/jb-verl.git
+(Optional) Deploy cluster using `cluster-configs`
+- make sure to change the deployment and service names to something unique
 
-
-
-These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
+Submit a job using `submission_scripts/submit_job_basic.sh`
 
 ## Prerequisites
 
