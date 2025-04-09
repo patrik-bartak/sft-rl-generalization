@@ -29,7 +29,7 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
-    data_source = 'ogg-vorbis/KExercises_compilable'
+    data_source = 'JetBrains-Research/KExercises_compilable'
 
     dataset = datasets.load_dataset(data_source, 'default')
 

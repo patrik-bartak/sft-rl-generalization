@@ -29,7 +29,7 @@ if __name__ == '__main__':
 
     args = parser.parse_args()
 
-    kexer_data_source = 'ogg-vorbis/KExercises_compilable'
+    kexer_data_source = "JetBrains-Research/KExercises_compilable"
     heval_data_source = "jetbrains/Kotlin_HumanEval"
     
     kexer_dataset = datasets.load_dataset(kexer_data_source, 'default')
