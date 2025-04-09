@@ -15,21 +15,12 @@
 Preprocess the GSM8k dataset to parquet format
 """
 
-import re
+import argparse
 import os
+
 import datasets
 
 from verl.utils.hdfs_io import copy, makedirs
-import argparse
-
-
-def extract_solution(solution_str):
-    solution = re.search("#### (\\-?[0-9\\.\\,]+)", solution_str)
-    assert solution is not None
-    final_solution = solution.group(0)
-    final_solution = final_solution.split('#### ')[1].replace(',', '')
-    return final_solution
-
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
@@ -42,7 +33,7 @@ if __name__ == '__main__':
     heval_data_source = "jetbrains/Kotlin_HumanEval"
     
     kexer_dataset = datasets.load_dataset(kexer_data_source, 'default')
-    humaneval_dataset = datasets.load_dataset(heval_data_source)["train"]
+    humaneval_dataset = datasets.load_dataset(heval_data_source)
 
     train_dataset = kexer_dataset['train']
     test_kexer_dataset = kexer_dataset['train']
@@ -72,6 +63,14 @@ if __name__ == '__main__':
                     'index': idx,
                     'problem': problem,
                     'solution': solution,
+                    # Add empty fields to match humaneval schema
+                    'task_id': "",
+                    'prompt': "",
+                    'entry_point': "",
+                    'test': "",
+                    'description': "",
+                    'language': "kotlin",
+                    'canonical_solution': [""],
                 }
             }
             return data
@@ -79,8 +78,8 @@ if __name__ == '__main__':
     
     def make_humaneval_map_fn(split):
         def process_fn(example, idx):
-            problem = example.pop('prompt')
-            solution = "\n".join(example.pop('canonical_solution'))
+            problem = example["prompt"]
+            solution = "\n".join(example["canonical_solution"])
             data = {
                 "data_source": heval_data_source,
                 "prompt": [{
@@ -98,6 +97,14 @@ if __name__ == '__main__':
                     'index': idx,
                     'problem': problem,
                     'solution': solution,
+                    # For evaluation, mxeval needs all the raw columns of the dataset
+                    'task_id': example.pop('task_id'),
+                    'prompt': example.pop('prompt'),
+                    'entry_point': example.pop('entry_point'),
+                    'test': example.pop('test'),
+                    'description': example.pop('description'),
+                    'language': example.pop('language'),
+                    'canonical_solution': example.pop('canonical_solution'),
                 }
             }
             return data
@@ -108,7 +115,7 @@ if __name__ == '__main__':
     test_humaneval_dataset = test_humaneval_dataset.map(function=make_humaneval_map_fn('test'), with_indices=True)
     
     # Concatenate the two datasets after mapping and adding metadata
-    test_dataset = test_kexer_dataset.concatenate(test_humaneval_dataset)
+    test_dataset = datasets.concatenate_datasets([test_kexer_dataset, test_humaneval_dataset])
 
     local_dir = args.local_dir
     hdfs_dir = args.hdfs_dir
