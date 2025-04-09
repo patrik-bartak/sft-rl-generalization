@@ -127,4 +127,7 @@ logs
 log
 outputs
 
+# scratch local
+scratch/
+
 runtime_env_jb.yaml
