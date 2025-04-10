@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: ray-head-verl-patrik
+  name: ray-head-verl
   namespace: REDACTED_NAMESPACE
 spec:
   ports:
@@ -15,22 +15,22 @@ spec:
     port: 6379
     targetPort: 6379
   selector:
-    app: ray-head-verl-patrik
+    app: ray-head-verl
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ray-head-verl-patrik
+  name: ray-head-verl
   namespace: REDACTED_NAMESPACE
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: ray-head-verl-patrik
+      app: ray-head-verl
   template:
     metadata:
       labels:
-        app: ray-head-verl-patrik
+        app: ray-head-verl
     spec:
       tolerations:
         - key: nvidia.com/gpu
@@ -45,7 +45,7 @@ spec:
       imagePullSecrets:
       - name: REDACTED_IMAGE_PULL_SECRET
       containers:
-      - name: ray-head-verl-patrik
+      - name: ray-head-verl
         image: REDACTED_DOCKER_REGISTRY/verl-mxeval:latest
         imagePullPolicy: Always
         command: ["/bin/bash", "-c", "--"]
@@ -101,17 +101,17 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ray-worker-verl-patrik
+  name: ray-worker-verl
   namespace: REDACTED_NAMESPACE
 spec:
   replicas: 0  # Number of worker nodes
   selector:
     matchLabels:
-      app: ray-worker-verl-patrik
+      app: ray-worker-verl
   template:
     metadata:
       labels:
-        app: ray-worker-verl-patrik
+        app: ray-worker-verl
     spec:
       tolerations:
         - key: nvidia.com/gpu
@@ -126,7 +126,7 @@ spec:
       imagePullSecrets:
       - name: REDACTED_IMAGE_PULL_SECRET
       containers:
-      - name: ray-worker-verl-patrik
+      - name: ray-worker-verl
         image: REDACTED_DOCKER_REGISTRY/verl-mxeval:latest
         imagePullPolicy: Always
         command: ["/bin/bash", "-c", "--"]
@@ -138,7 +138,7 @@ spec:
             sleep 10
             # Start the Ray worker
             echo "Starting Ray worker node..."
-            ray start --address=ray-head-verl-patrik:6379 --num-gpus=8
+            ray start --address=ray-head-verl:6379 --num-gpus=8
             # Keep the process running
             echo "Ray worker node started, keeping container alive..."
             sleep infinity

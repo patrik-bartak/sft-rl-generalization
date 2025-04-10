@@ -1,0 +1,174 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ray-head-verl-patrik
+  namespace: REDACTED_NAMESPACE
+spec:
+  ports:
+  - name: client
+    port: 10001
+    targetPort: 10001
+  - name: dashboard
+    port: 8265
+    targetPort: 8265
+  - name: gcs-server
+    port: 6379
+    targetPort: 6379
+  selector:
+    app: ray-head-verl-patrik
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ray-head-verl-patrik
+  namespace: REDACTED_NAMESPACE
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ray-head-verl-patrik
+  template:
+    metadata:
+      labels:
+        app: ray-head-verl-patrik
+    spec:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        - key: REDACTED_NAMESPACE
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      imagePullSecrets:
+      - name: REDACTED_IMAGE_PULL_SECRET
+      containers:
+      - name: ray-head-verl-patrik
+        image: REDACTED_DOCKER_REGISTRY/verl-mxeval:latest
+        imagePullPolicy: Always
+        command: ["/bin/bash", "-c", "--"]
+        args:
+          - |
+            # Print some debug info
+            echo "Starting Ray head node..."
+            # Start the Ray head node
+            ray start --head --node-ip-address=$MY_POD_IP --port=6379 --dashboard-host=0.0.0.0 --dashboard-port=8265 --num-gpus=8
+            # Keep the process running
+            echo "Ray head node started, keeping container alive..."
+            sleep infinity
+        ports:
+        - containerPort: 6379
+        - containerPort: 8265
+        - containerPort: 10001
+        volumeMounts:
+        - mountPath: /tmp/ray-data
+          name: ray-data
+        - mountPath: /dev/shm
+          name: dshm
+        env:
+        - name: MY_POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        resources:
+          limits:
+            nvidia.com/gpu: "8"
+            cpu: "16"
+            memory: "200Gi"
+            ephemeral-storage: "5Gi"
+          requests:
+            nvidia.com/gpu: "8"
+            memory: "100Gi"
+            cpu: "16"
+            ephemeral-storage: "4Gi"
+      volumes:
+        - name: ray-data
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes:
+                  - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 150Gi
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 100Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ray-worker-verl-patrik
+  namespace: REDACTED_NAMESPACE
+spec:
+  replicas: 0  # Number of worker nodes
+  selector:
+    matchLabels:
+      app: ray-worker-verl-patrik
+  template:
+    metadata:
+      labels:
+        app: ray-worker-verl-patrik
+    spec:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        - key: REDACTED_NAMESPACE
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      imagePullSecrets:
+      - name: REDACTED_IMAGE_PULL_SECRET
+      containers:
+      - name: ray-worker-verl-patrik
+        image: REDACTED_DOCKER_REGISTRY/verl-mxeval:latest
+        imagePullPolicy: Always
+        command: ["/bin/bash", "-c", "--"]
+        workingDir: /tmp
+        args:
+          - |
+            # Wait for head node to be ready
+            echo "Waiting for Ray head node to be ready..."
+            sleep 10
+            # Start the Ray worker
+            echo "Starting Ray worker node..."
+            ray start --address=ray-head-verl-patrik:6379 --num-gpus=8
+            # Keep the process running
+            echo "Ray worker node started, keeping container alive..."
+            sleep infinity
+        volumeMounts:
+        - mountPath: /tmp/ray-data
+          name: ray-data
+        - mountPath: /dev/shm
+          name: dshm
+        resources:
+          limits:
+            nvidia.com/gpu: "8"
+            cpu: "16"
+            memory: "200Gi"
+            ephemeral-storage: "5Gi"
+          requests:
+            nvidia.com/gpu: "8"
+            memory: "100Gi"
+            cpu: "16"
+            ephemeral-storage: "4Gi"
+      volumes:
+        - name: ray-data
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes:
+                  - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 150Gi
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 100Gi
