@@ -22,7 +22,7 @@ from verl.utils.reward_score.reward_helper_fns import (
 
 logger = logging.getLogger(__file__)
 
-KEXER_DATA_SOURCE = 'ogg-vorbis/KExercises_compilable'
+KEXER_DATA_SOURCE = 'JetBrains-Research/KExercises_compilable'
 HUMAN_EVAL_DATA_SOURCE = 'jetbrains/Kotlin_HumanEval'
 
 
@@ -30,7 +30,8 @@ def compute_score_from_kotlin_compiler_humaneval(
     data_sources: List[str], 
     solution_strs: List[str], 
     ground_truths: List[str], 
-    extra_infos: List[dict]
+    extra_infos: List[dict],
+    **reward_kwargs,
 ) -> List[RewardOutput]:
     """
     Compute scores from the Kotlin compiler for HumanEval data source.
