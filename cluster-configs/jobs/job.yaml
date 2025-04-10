@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: verl-training-job
+spec:
+  ttlSecondsAfterFinished: 60  # Cleanup 1 minute after completion
+  template:
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        - key: ml4se
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      imagePullSecrets:
+      - name: code-modeling-registry-admin-secret
+      containers:
+      - name: trainer
+        image: registry.jetbrains.team/p/ml-4-se-lab/rlft/verl-mxeval:latest
+        command: ["/bin/bash", "-c", "--"]
+        args:
+          - |
+            echo "Hello, world!"
+            sleep 30
