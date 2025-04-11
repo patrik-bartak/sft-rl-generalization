@@ -1,4 +1,5 @@
-from verl.utils.reward_score.kotlin_compiler import extract_kotlin_code_block, get_remote_compiler_response
+from verl.utils.reward_score.kotlin_compiler import get_remote_compiler_response
+from verl.utils.reward_score.reward_helper_fns import extract_code_block
 
 
 def compute_score_from_kotlin_compiler(data_sources, solution_strs, ground_truths, extra_infos) -> list[float] | list[dict]:
@@ -6,7 +7,7 @@ def compute_score_from_kotlin_compiler(data_sources, solution_strs, ground_truth
     Return can either be a list of float scores, or a list of dicts that contain a score key and any other extra information. 
     """
 
-    kotlin_codes = [extract_kotlin_code_block(solution_str) for solution_str in solution_strs]
+    kotlin_codes = [extract_code_block(solution_str, "kotlin") for solution_str in solution_strs]
 
     # get the kotlin codes that are not None, as well as the respective indices
     kotlin_codes_to_process = [kotlin_code for kotlin_code in kotlin_codes if kotlin_code is not None]

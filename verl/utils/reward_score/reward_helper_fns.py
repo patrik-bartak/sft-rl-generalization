@@ -1,5 +1,6 @@
 from dataclasses import dataclass
-from typing import Callable, List
+import re
+from typing import Callable, List, Optional
 
 
 @dataclass
@@ -115,3 +116,19 @@ def strip_first_line_from_code_block(code_block: str) -> str:
     if "\n" not in code_block:
         return code_block
     return code_block.split("\n", 1)[1]
+
+
+def extract_code_block(text: str, language: str = "kotlin") -> Optional[str]:
+    """
+    Extracts the Kotlin code block from a string, if present.
+
+    The function looks for a code block delimited by triple backticks with
+    the language identifier 'kotlin' and returns the enclosed code.
+
+    :param text: The input string that may contain a Kotlin code block.
+    :type text: str
+    :return: The Kotlin code block content, or None if not found.
+    :rtype: Optional[str]
+    """
+    match = re.search(rf"```{language}\s+(.*?)```", text, re.DOTALL)
+    return match.group(1).strip() if match else None

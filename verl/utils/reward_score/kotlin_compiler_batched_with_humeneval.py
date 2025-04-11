@@ -7,7 +7,6 @@ import mxeval.evaluation
 import pandas as pd
 
 from verl.utils.reward_score.kotlin_compiler import (
-    extract_kotlin_code_block,
     get_remote_compiler_response,
 )
 from verl.utils.reward_score.mxeval_execution_parser import ExecutionParser
@@ -17,6 +16,7 @@ from verl.utils.reward_score.reward_helper_fns import (
     add_prefix_to_dict,
     batch_process_with_mapper,
     create_reward_inputs,
+    extract_code_block,
     strip_first_line_from_code_block,
 )
 
@@ -58,7 +58,7 @@ def compute_score_from_kotlin_compiler_humaneval_reward_inputs(
     # Define the processor mapper function
     def get_processor(input_data: RewardInput) -> Callable:
         # Extract the Kotlin code for this input
-        code_block = extract_kotlin_code_block(input_data.solution_str)
+        code_block = extract_code_block(input_data.solution_str, "kotlin")
         
         # Choose processor based on whether code extraction was successful
         if code_block is None:

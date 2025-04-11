@@ -1,31 +1,16 @@
 import json
-import re
-from typing import Optional
 
 import requests
 
+from verl.utils.reward_score.reward_helper_fns import extract_code_block
+
 
 def compute_score_from_kotlin_compiler(data_source, solution_str, ground_truth, extra_info=None):
-    kotlin_code = extract_kotlin_code_block(solution_str)
+    kotlin_code = extract_code_block(solution_str, "kotlin")
     if kotlin_code is None:
         return 0.0
     else:
         return compute_whether_kotlin_code_compiles(data_source, kotlin_code, ground_truth, extra_info)
-
-def extract_kotlin_code_block(text: str) -> Optional[str]:
-    """
-    Extracts the Kotlin code block from a string, if present.
-
-    The function looks for a code block delimited by triple backticks with
-    the language identifier 'kotlin' and returns the enclosed code.
-
-    :param text: The input string that may contain a Kotlin code block.
-    :type text: str
-    :return: The Kotlin code block content, or None if not found.
-    :rtype: Optional[str]
-    """
-    match = re.search(r"```kotlin\s+(.*?)```", text, re.DOTALL)
-    return match.group(1).strip() if match else None
 
 def compute_whether_kotlin_code_compiles(data_source, kotlin_code, ground_truth, extra_info=None):
     data, responses = get_remote_compiler_response([kotlin_code])
