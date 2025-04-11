@@ -152,4 +152,4 @@ def return1():
 
 # Run tests if file is executed directly
 if __name__ == "__main__":
-    test_python_compiler() 
+    test_python_compiler()
