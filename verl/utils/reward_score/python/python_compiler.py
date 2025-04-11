@@ -65,13 +65,6 @@ def compute_test_score(python_code, extra_info):
         return 0.0  # No tests were actually run
     return sum(test_results) / len(test_results)
 
-def compute_whether_python_code_compiles(data_source, python_code, ground_truth, extra_info):
-    """Legacy function maintained for backward compatibility."""
-    compilation_score = compute_compilation_score(python_code)
-    if compilation_score < 0:
-        return compilation_score
-    return compute_test_score(python_code, extra_info)
-
 def test_python_compiler():
     """Test the Python compiler reward scoring function with different cases."""
     # Test case 1: Code with syntax error (should return -1.0)
