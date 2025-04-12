@@ -1,7 +1,7 @@
 from verl.utils.reward_score.reward_helper_fns import extract_code_block
 
 
-def compute_score_from_python_compiler(data_source, solution_str, ground_truth, extra_info=None):
+def compute_score_from_python_tests(data_source, solution_str, ground_truth, extra_info=None):
     python_code = extract_code_block(solution_str, "python")
     if python_code is None:
         return -1.0
@@ -74,7 +74,7 @@ def broken_function():
     print("This has a syntax error
 ```
 """
-    assert compute_score_from_python_compiler(None, syntax_error_code, None) == -1.0
+    assert compute_score_from_python_tests(None, syntax_error_code, None) == -1.0
     
     # Test case 2: Valid code but no tests (should return 0.0)
     valid_code_no_tests = """
@@ -83,7 +83,7 @@ def return1():
     return 1
 ```
 """
-    assert compute_score_from_python_compiler(None, valid_code_no_tests, None) == 0.0
+    assert compute_score_from_python_tests(None, valid_code_no_tests, None) == 0.0
     
     # Test case 3: Valid code with failing test (should return 0.0)
     valid_code_failing_test = """
@@ -96,7 +96,7 @@ def return1():
         'entry_point': 'return1',
         'tests': ['def check(candidate):\n    assert candidate() == 1']
     }
-    assert compute_score_from_python_compiler(None, valid_code_failing_test, None, extra_info_failing) == 0.0
+    assert compute_score_from_python_tests(None, valid_code_failing_test, None, extra_info_failing) == 0.0
     
     # Test case 4: Valid code with half passing tests (should return 0.5)
     valid_code_half_passing = """
@@ -112,7 +112,7 @@ def return1():
             'def check(candidate):\n    assert candidate() == 2'   # Fail
         ]
     }
-    assert compute_score_from_python_compiler(None, valid_code_half_passing, None, extra_info_half_passing) == 0.5
+    assert compute_score_from_python_tests(None, valid_code_half_passing, None, extra_info_half_passing) == 0.5
     
     # Test case 5: Valid code with all passing tests (should return 1.0)
     valid_code_all_passing = """
@@ -129,7 +129,7 @@ def return1():
             'def check(candidate):\n    assert isinstance(candidate(), int)'
         ]
     }
-    assert compute_score_from_python_compiler(None, valid_code_all_passing, None, extra_info_all_passing) == 1.0
+    assert compute_score_from_python_tests(None, valid_code_all_passing, None, extra_info_all_passing) == 1.0
     
     # Test the individual functions
     python_code_valid = "def return1():\n    return 1"
