@@ -31,10 +31,10 @@ if __name__ == '__main__':
 
     heval_data_source = "openai/openai_humaneval"
 
-    humaneval_dataset = datasets.load_dataset(heval_data_source, 'default')
+    humaneval_dataset = datasets.load_dataset(heval_data_source)
 
-    train_dataset = humaneval_dataset['train']
-    test_humaneval_dataset = humaneval_dataset['test']
+    train_dataset = humaneval_dataset['test']
+    test_dataset = humaneval_dataset['test']
 
     instruction = "Output the solution as a self-contained set of Python functions that start with ```python and end with ```"
 
@@ -63,7 +63,7 @@ if __name__ == '__main__':
                     'task_id': example.pop('task_id'),
                     'prompt': example.pop('prompt'),
                     'entry_point': example.pop('entry_point'),
-                    'test': example.pop('test'),
+                    'tests': [example.pop('test')],
                     'description': example.pop('description'),
                     'language': example.pop('language'),
                     'canonical_solution': example.pop('canonical_solution'),
@@ -72,13 +72,9 @@ if __name__ == '__main__':
             return data
         return process_fn
 
-    train_dataset = train_dataset.map(function=make_kexer_map_fn('train'), with_indices=True)
-    test_kexer_dataset = test_kexer_dataset.map(function=make_kexer_map_fn('test'), with_indices=True)
-    test_humaneval_dataset = test_humaneval_dataset.map(function=make_humaneval_map_fn('test'), with_indices=True)
+    train_dataset = train_dataset.map(function=make_humaneval_map_fn('train'), with_indices=True)
+    test_dataset = test_dataset.map(function=make_humaneval_map_fn('test'), with_indices=True)
     
-    # Concatenate the two datasets after mapping and adding metadata
-    test_dataset = datasets.concatenate_datasets([test_kexer_dataset, test_humaneval_dataset])
-
     local_dir = args.local_dir
     hdfs_dir = args.hdfs_dir
 
