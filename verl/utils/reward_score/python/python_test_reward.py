@@ -1,6 +1,32 @@
 from verl.utils.reward_score.reward_helper_fns import extract_code_block
 
 
+import signal
+
+
+class TimeoutError(Exception):
+    pass
+
+
+class timeout:
+
+    def __init__(self, seconds=1, error_message='Timeout'):
+        self.seconds = seconds
+        self.error_message = error_message
+
+    def handle_timeout(self, signum, frame):
+        raise TimeoutError(self.error_message)
+
+    def __enter__(self):
+        signal.signal(signal.SIGALRM, self.handle_timeout)
+        signal.alarm(self.seconds)
+
+    def __exit__(self, type, value, traceback):
+        signal.alarm(0)
+
+
+
+
 def compute_score_from_python_tests(data_source, solution_str, ground_truth, extra_info=None):
     python_code = extract_code_block(solution_str, "python")
     if python_code is None:
@@ -55,7 +81,8 @@ def compute_test_score(python_code, extra_info):
         # Create a local namespace to execute the code
         namespace = {}
         try:
-            exec(full_code, namespace)
+            with timeout(seconds=1):
+                exec(full_code, namespace)
             test_results.append(namespace.get('test_passed', False))
         except Exception:
             test_results.append(False)
@@ -131,6 +158,20 @@ def return1():
     }
     assert compute_score_from_python_tests(None, valid_code_all_passing, None, extra_info_all_passing) == 1.0
     
+    # Test case 6: Timeout
+    valid_code_timeout = """
+```python
+def return1():
+    while True:
+        pass
+```
+"""
+    extra_info_timeout = {
+        'entry_point': 'return1',
+        'tests': ['def check(candidate):\n    assert candidate() == 1']
+    }
+    assert compute_score_from_python_tests(None, valid_code_timeout, None, extra_info_timeout) == 0.0
+
     # Test the individual functions
     python_code_valid = "def return1():\n    return 1"
     python_code_invalid = "def broken():\n    print('missing quote)"
