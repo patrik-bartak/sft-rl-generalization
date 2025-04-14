@@ -64,8 +64,6 @@ if __name__ == '__main__':
                     'prompt': example.pop('prompt'),
                     'entry_point': example.pop('entry_point'),
                     'tests': [example.pop('test')],
-                    'description': example.pop('description'),
-                    'language': example.pop('language'),
                     'canonical_solution': example.pop('canonical_solution'),
                 }
             }
