@@ -1,4 +1,6 @@
 #!/bin/bash
+source jb/experiments/vars.sh
+source jb/experiments/vars.sh
 
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=$JB_RUNTIME_ENV_PATH \
