@@ -3,7 +3,7 @@
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/utils/reward_score/kotlin/ \
     -- \
-    python3 verl_jb/data_preprocess/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
+    python3 jb/verl/data_preprocess/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
 
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/utils/reward_score/kotlin/ \
@@ -18,7 +18,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     data.max_response_length=1024 \
     algorithm.adv_estimator=grpo \
     reward_model.reward_manager=batch \
-    custom_reward_function.path=verl_jb/utils/reward_score/kotlin/kotlin_compiler_batched_with_humeneval.py \
+    custom_reward_function.path=jb/verl/utils/reward_score/kotlin/kotlin_compiler_batched_with_humeneval.py \
     custom_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
     actor_rollout_ref.model.path=deepseek-ai/deepseek-coder-1.3b-instruct \
     actor_rollout_ref.actor.optim.lr=1e-6 \
