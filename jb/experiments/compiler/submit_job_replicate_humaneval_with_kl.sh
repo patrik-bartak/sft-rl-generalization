@@ -1,12 +1,12 @@
 #!/bin/bash
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=jb/verl/utils/reward_score/kotlin/ \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
-    python3 jb/verl/data_preprocess/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
+    python3 $JB_DATA_PREPROCESS_DIR/kexercises_with_kotlin_humaneval.py
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=jb/verl/utils/reward_score/kotlin/ \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
     python3 -m verl.trainer.main_ppo \
     trainer.n_gpus_per_node=8 \
@@ -24,7 +24,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     algorithm.kl_ctrl.horizon=1000 \
     algorithm.kl_ctrl.target_kl=0.1 \
     reward_model.reward_manager=batch \
-    custom_reward_function.path=jb/verl/utils/reward_score/kotlin/kotlin_compiler_batched_with_humeneval.py \
+    custom_reward_function$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
     custom_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
     actor_rollout_ref.model.path=deepseek-ai/deepseek-coder-1.3b-instruct \
     actor_rollout_ref.actor.optim.lr=1e-6 \

@@ -1,17 +1,17 @@
 #!/bin/bash
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=jb/verl/utils/reward_score/kotlin/ \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
     python3 examples/data_preprocess/gsm8k.py --local_dir /home/user/data/gsm8k
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=jb/verl/utils/reward_score/kotlin/ \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
-    python3 jb/verl/data_preprocess/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
+    python3 $JB_DATA_PREPROCESS_DIR/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=jb/verl/utils/reward_score/kotlin/ \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
     python3 -m verl.trainer.main_ppo \
     trainer.n_gpus_per_node=8 \
@@ -23,7 +23,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     data.max_response_length=256 \
     reward_model.reward_manager=naive \
     reward_model.reward_val_manager=batch \
-    custom_val_reward_function.path=jb/verl/utils/reward_score/kotlin/kotlin_compiler_batched_with_humeneval.py \
+    custom_val_reward_function$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
     custom_val_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
     actor_rollout_ref.model.path=Qwen/Qwen2.5-0.5B-Instruct \
     actor_rollout_ref.actor.optim.lr=1e-6 \

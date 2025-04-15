@@ -1,12 +1,12 @@
 #!/bin/bash
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
-    python3 examples/data_preprocess/gsm8k.py --local_dir /home/user/data/gsm8k/subdir/subdir
+    python3 examples/data_preprocess/gsm8k.py --local_dir /home/user/data/gsm8k
 
 # ray job submit --address="http://127.0.0.1:8266" \
-#     --runtime-env=jb/verl/utils/reward_score/kotlin/ \
+#     --runtime-env=$JB_RUNTIME_ENV_PATH \
 #     -- \
 #     python3 -m verl.trainer.main_ppo \
 #     trainer.n_gpus_per_node=8 \

@@ -20,11 +20,12 @@ import os
 
 import datasets
 
+from jb.verl.data_preprocess.common import get_file_name
 from verl.utils.hdfs_io import copy, makedirs
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--local_dir', default='~/data/gsm8k')
+    parser.add_argument('--local_dir', default='/home/user/data/' + get_file_name(__file__))
     parser.add_argument('--hdfs_dir', default=None)
 
     args = parser.parse_args()
