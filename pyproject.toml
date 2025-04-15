@@ -19,7 +19,6 @@ datasets = "*"
 dill = "*"
 hydra-core = "*"
 numpy = "*"
-pandas = "*"
 peft = "*"
 pyarrow = ">=15.0.0"
 pybind11 = "*"
@@ -37,6 +36,7 @@ vllm = { version = "*", optional = true }
 # Optional for mxeval
 mxeval = { git = "https://github.com/JetBrains-Research/mxeval.git", tag = "fix",  optional = true }
 jsonlines = { version = "^4.0.0", optional = true }
+pandas = { version = "*", optional = true }
 
 # Below are optional extras
 pytest = { version = "*", optional = true }
@@ -62,7 +62,7 @@ gpu = ["torch", "liger-kernel", "flash-attn"]
 math = ["math-verify"]
 vllm = ["tensordict", "vllm"]
 sglang = ["tensordict", "sglang", "torch-memory-saver"]
-mxeval = ["mxeval", "jsonlines"]
+mxeval = ["mxeval", "jsonlines", "pandas"]
 codebleu = ["codebleu", "tree-sitter", "tree-sitter-python", "tree-sitter-java", "tree-sitter-kotlin"]
 
 [tool.poetry.group.dev.dependencies]
