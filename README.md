@@ -10,9 +10,9 @@ Run `poetry install` to install requirements.
 Deploy cluster using `jb/cluster-configs`
 - make sure to change the deployment and service names to something unique
 
-Submit a job using `jb/submission_scripts/submit_job_basic.sh`
+Submit a job using `jb/experiments/math/submit_job_basic.sh`
 
-Stop all jobs using `jb/submission_scripts/ray_stop_all.sh`
+Stop all jobs using `jb/experiments/ray_stop_all.sh`
 
 ## Contributing
 
@@ -20,7 +20,7 @@ The `jb` dir should be used as much as possible for all changes, unless it is ne
 
 ### Data preprocessing
 
-See the example [here](/jb/experiments/math/submit_job_basic.sh). 
+See the example [here](jb/experiments/math/submit_job_basic.sh). 
 
 New preprocessing should be added to `jb/verl/data_preprocess`.
 
@@ -35,4 +35,4 @@ New experiments should be added to `jb/experiments`.
 ## Resources
 
 - Based on [veRL](https://github.com/volcengine/verl)
-- [Original README](/README-verl.md)
+- [Original README](README-verl.md)
