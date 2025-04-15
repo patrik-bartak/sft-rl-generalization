@@ -15,7 +15,7 @@
 Note that we don't combine the main with ray_trainer as ray_trainer is used by other main.
 """
 from verl.trainer.ppo.ray_trainer import RayPPOTrainer
-from verl_jb.trainer.ppo.custom_eval_ray_trainer import CustomEvalRayPPOTrainer
+from jb.verl.trainer.ppo.custom_eval_ray_trainer import CustomEvalRayPPOTrainer
 
 import os
 import ray
@@ -55,8 +55,8 @@ def get_custom_reward_fn(config):
     return wrapped_fn
 
 
-# Path used to be `config` but now we use `../../verl_jb/trainer/config` for custom default config
-@hydra.main(config_path='../../verl_jb/trainer/config', config_name='ppo_trainer_jb', version_base=None)
+# Path used to be `config` but now we use `../../jb/verl/trainer/config` for custom default config
+@hydra.main(config_path='../../jb/verl/trainer/config', config_name='ppo_trainer_jb', version_base=None)
 def main(config):
     run_ppo(config)
 
