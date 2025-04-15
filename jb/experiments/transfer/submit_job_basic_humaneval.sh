@@ -8,7 +8,7 @@ ray job submit --address="http://127.0.0.1:8266" \
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/utils/reward_score/kotlin/ \
     -- \
-    python3 verl_jb/data_preprocess/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
+    python3 jb/verl/data_preprocess/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
 
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/utils/reward_score/kotlin/ \
@@ -23,7 +23,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     data.max_response_length=256 \
     reward_model.reward_manager=naive \
     reward_model.reward_val_manager=batch \
-    custom_val_reward_function.path=verl_jb/utils/reward_score/kotlin/kotlin_compiler_batched_with_humeneval.py \
+    custom_val_reward_function.path=jb/verl/utils/reward_score/kotlin/kotlin_compiler_batched_with_humeneval.py \
     custom_val_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
     actor_rollout_ref.model.path=Qwen/Qwen2.5-0.5B-Instruct \
     actor_rollout_ref.actor.optim.lr=1e-6 \
