@@ -15,7 +15,7 @@
 Note that we don't combine the main with ray_trainer as ray_trainer is used by other main.
 """
 from verl.trainer.ppo.ray_trainer import RayPPOTrainer
-from verl_jb.trainer.ppo.custom_eval_ray_trainer import CustomEvalRayPPOTrainer
+from jb.verl.trainer.ppo.custom_eval_ray_trainer import CustomEvalRayPPOTrainer
 
 import os
 import ray
@@ -55,8 +55,8 @@ def get_custom_reward_fn(config):
     return wrapped_fn
 
 
-# Path used to be `config` but now we use `../../verl_jb/trainer/config` for custom default config
-@hydra.main(config_path='../../verl_jb/trainer/config', config_name='ppo_trainer_jb', version_base=None)
+# Path used to be `config` but now we use `../../jb/verl/trainer/config` for custom default config
+@hydra.main(config_path='../../jb/verl/trainer/config', config_name='ppo_trainer_jb', version_base=None)
 def main(config):
     run_ppo(config)
 
@@ -172,14 +172,14 @@ class TaskRunner:
         compute_score = get_custom_reward_fn(config)
         reward_kwargs = dict(config.reward_model.get("reward_kwargs", {}))
         reward_fn = reward_manager_cls(tokenizer=tokenizer,
-                                       num_examine=0,
+                                       num_examine=config.reward_model.num_examine,
                                        compute_score=compute_score,
                                        reward_fn_key=config.data.reward_fn_key,
                                        **reward_kwargs)
 
         # Note that we always use function-based RM for validation
         val_reward_fn = reward_manager_cls(tokenizer=tokenizer,
-                                           num_examine=5,
+                                           num_examine=config.reward_model.val_num_examine,
                                            compute_score=compute_score,
                                            reward_fn_key=config.data.reward_fn_key)
         resource_pool_manager = ResourcePoolManager(resource_pool_spec=resource_pool_spec, mapping=mapping)
@@ -187,23 +187,23 @@ class TaskRunner:
         if config.trainer.use_custom_eval:
             print("Using trainer class: CustomEvalRayPPOTrainer")
             trainer = CustomEvalRayPPOTrainer(config=config,
-                                tokenizer=tokenizer,
-                                processor=processor,
-                                role_worker_mapping=role_worker_mapping,
-                                resource_pool_manager=resource_pool_manager,
-                                ray_worker_group_cls=ray_worker_group_cls,
-                                reward_fn=reward_fn,
-                                val_reward_fn=val_reward_fn)
+                                              tokenizer=tokenizer,
+                                              processor=processor,
+                                              role_worker_mapping=role_worker_mapping,
+                                              resource_pool_manager=resource_pool_manager,
+                                              ray_worker_group_cls=ray_worker_group_cls,
+                                              reward_fn=reward_fn,
+                                              val_reward_fn=val_reward_fn)
         else:
             print("Using trainer class: RayPPOTrainer")
             trainer = RayPPOTrainer(config=config,
-                                 tokenizer=tokenizer,
-                                 processor=processor,
-                                 role_worker_mapping=role_worker_mapping,
-                                resource_pool_manager=resource_pool_manager,
-                                ray_worker_group_cls=ray_worker_group_cls,
-                                reward_fn=reward_fn,
-                                val_reward_fn=val_reward_fn)
+                                    tokenizer=tokenizer,
+                                    processor=processor,
+                                    role_worker_mapping=role_worker_mapping,
+                                    resource_pool_manager=resource_pool_manager,
+                                    ray_worker_group_cls=ray_worker_group_cls,
+                                    reward_fn=reward_fn,
+                                    val_reward_fn=val_reward_fn)
 
         trainer.init_workers()
         trainer.fit()

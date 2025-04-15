@@ -1,12 +1,14 @@
 #!/bin/bash
+source jb/experiments/vars.sh
+source jb/experiments/vars.sh
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=verl_jb/trainer/runtime_env_jb.yaml \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
-    python3 verl_jb/data_preprocess/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
+    python3 $JB_DATA_PREPROCESS_DIR/kexercises_with_kotlin_humaneval.py
 
 ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=verl_jb/trainer/runtime_env_jb.yaml \
+    --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
     python3 -m verl.trainer.main_ppo \
     trainer.n_gpus_per_node=8 \
@@ -17,15 +19,11 @@ ray job submit --address="http://127.0.0.1:8266" \
     data.max_prompt_length=1024 \
     data.max_response_length=1024 \
     algorithm.adv_estimator=grpo \
-    algorithm.use_kl_in_reward=True \
-    algorithm.kl_penalty=low_var_kl \
-    algorithm.kl_ctrl.type=adaptive \
-    algorithm.kl_ctrl.kl_coef=10 \
-    algorithm.kl_ctrl.horizon=1000 \
-    algorithm.kl_ctrl.target_kl=0.1 \
     reward_model.reward_manager=batch \
-    custom_reward_function.path=verl/utils/reward_score/kotlin_compiler_batched_with_humeneval.py \
+    custom_reward_function$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
     custom_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
+    actor_rollout_ref.rollout.n=8 \
+    actor_rollout_ref.actor.entropy_coeff=0.005 \
     actor_rollout_ref.model.path=deepseek-ai/deepseek-coder-1.3b-instruct \
     actor_rollout_ref.actor.optim.lr=1e-6 \
     actor_rollout_ref.actor.ppo_mini_batch_size=64 \
@@ -34,9 +32,10 @@ ray job submit --address="http://127.0.0.1:8266" \
     actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
     actor_rollout_ref.rollout.gpu_memory_utilization=0.8 \
     actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=4 \
+    algorithm.kl_ctrl.kl_coef=0.01 \
     trainer.logger=['wandb'] \
     trainer.project_name=rl_verl \
-    trainer.experiment_name=compiler_kexer_humaneval_compiler_and_backticks \
+    trainer.experiment_name=compiler_humaneval_entropy_n8 \
     trainer.val_before_train=True \
     trainer.use_custom_eval=True \
     trainer.default_hdfs_dir=null \

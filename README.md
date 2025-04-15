@@ -1,37 +1,38 @@
 # ml-4-se-lab/jb-verl
 
-```
-RUN python3 -m pip install virtualenv && \
-    python3 -m virtualenv ./.venv && \
-    ./.venv/bin/pip install -e ./
-```
-
-TODO: 
-1. add .env with wandb key
-
 ## Getting Started
 
-Copy `verl/trainer/runtime_env.yaml` into `verl_jb/trainer/runtime_env_jb.yaml` and add env vars such as wandb key, aws key, hf token. 
+Copy `verl/trainer/runtime_env.yaml` into `jb/verl/trainer/runtime_env_jb.yaml` and add env vars such as wandb key, aws key, hf token. 
 
 Run `poetry install` to install requirements. 
+- optional requirements can be installed using `--extras` such as `poetry install --extras="vllm test mxeval codebleu"`
 
-(Optional) Deploy cluster using `cluster-configs`
+Deploy cluster using `jb/cluster-configs`
 - make sure to change the deployment and service names to something unique
 
-Submit a job using `submission_scripts/submit_job_basic.sh`
+Submit a job using `jb/experiments/math/submit_job_basic.sh`
 
-## Prerequisites
+Stop all jobs using `jb/experiments/ray_stop_all.sh`
 
-What things you need to install the software and how to install them.
+## Contributing
 
-```
-Examples
-```
+The `jb` dir should be used as much as possible for all changes, unless it is necessary to change verl code. In that case it should be changed minimally. It's probably best to mirror the directory structure of verl in the jb folder to enable keeping up with verl and contributing to verl as easy as possible. 
 
-## Deployment
+### Data preprocessing
 
-Add additional notes about how to deploy this on a production system.
+See the example [here](jb/experiments/math/submit_job_basic.sh). 
+
+New preprocessing should be added to `jb/verl/data_preprocess`.
+
+### Adding rewards
+
+New should be added to `jb/verl/utils/reward_score`
+
+### Experiments
+
+New experiments should be added to `jb/experiments`.
 
 ## Resources
 
-Add links to external resources for this project, such as CI server, bug tracker, etc.
+- Based on [veRL](https://github.com/volcengine/verl)
+- [Original README](README-verl.md)
