@@ -89,5 +89,6 @@ if __name__ == '__main__':
     test_dataset.to_parquet(os.path.join(local_dir, 'test.parquet'))
 
     if hdfs_dir is not None:
+        makedirs(hdfs_dir)
 
         copy(src=local_dir, dst=hdfs_dir)
