@@ -14,6 +14,7 @@ TODO:
 Copy `verl/trainer/runtime_env.yaml` into `verl_jb/trainer/runtime_env_jb.yaml` and add env vars such as wandb key, aws key, hf token. 
 
 Run `poetry install` to install requirements. 
+- optional requirements can be installed using `--extras` such as `poetry install --extras="vllm test mxeval codebleu"`
 
 (Optional) Deploy cluster using `cluster-configs`
 - make sure to change the deployment and service names to something unique
