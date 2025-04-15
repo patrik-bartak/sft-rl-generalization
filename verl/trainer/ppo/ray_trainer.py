@@ -970,7 +970,7 @@ class RayPPOTrainer(object):
                             self.global_steps % self.config.trainer.save_freq == 0):
                         with _timer('save_checkpoint', timing_raw):
                             self._save_checkpoint()
-                
+
                 # training metrics
                 metrics.update({
                     'training/global_step': self.global_steps,
