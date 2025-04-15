@@ -6,7 +6,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     python3 examples/data_preprocess/gsm8k.py --local_dir /home/user/data/gsm8k/subdir/subdir
 
 # ray job submit --address="http://127.0.0.1:8266" \
-#     --runtime-env=verl_jb/trainer/runtime_env_jb.yaml \
+#     --runtime-env=jb/verl/utils/reward_score/kotlin/ \
 #     -- \
 #     python3 -m verl.trainer.main_ppo \
 #     trainer.n_gpus_per_node=8 \
