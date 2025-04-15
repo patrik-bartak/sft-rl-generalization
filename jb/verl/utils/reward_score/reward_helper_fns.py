@@ -1,5 +1,5 @@
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from typing import Callable, List, Optional
 
 
@@ -132,3 +132,29 @@ def extract_code_block(text: str, language: str = "kotlin") -> Optional[str]:
     """
     match = re.search(rf"```{language}\s+(.*?)```", text, re.DOTALL)
     return match.group(1).strip() if match else None
+
+
+import signal
+
+
+class TimeoutError(Exception):
+    pass
+
+
+class timeout:
+
+    def __init__(self, seconds=1, error_message='Timeout'):
+        self.seconds = seconds
+        self.error_message = error_message
+
+    def handle_timeout(self, signum, frame):
+        raise TimeoutError(self.error_message)
+
+    def __enter__(self):
+        signal.signal(signal.SIGALRM, self.handle_timeout)
+        signal.alarm(self.seconds)
+
+    def __exit__(self, type, value, traceback):
+        signal.alarm(0)
+
+
