@@ -19,7 +19,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     data.max_response_length=1024 \
     algorithm.adv_estimator=grpo \
     reward_model.reward_manager=batch \
-    custom_reward_function$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
+    custom_reward_function.path=$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
     custom_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
     actor_rollout_ref.rollout.n=8 \
     actor_rollout_ref.model.path=deepseek-ai/deepseek-coder-1.3b-instruct \
