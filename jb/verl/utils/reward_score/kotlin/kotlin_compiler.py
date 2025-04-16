@@ -2,7 +2,7 @@ import json
 
 import requests
 
-from verl.utils.reward_score.reward_helper_fns import extract_code_block
+from jb.verl.utils.reward_score.reward_helper_fns import extract_code_block
 
 
 def compute_score_from_kotlin_compiler(data_source, solution_str, ground_truth, extra_info=None):

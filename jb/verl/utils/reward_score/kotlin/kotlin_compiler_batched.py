@@ -1,5 +1,5 @@
-from verl.utils.reward_score.kotlin_compiler import get_remote_compiler_response
-from verl.utils.reward_score.reward_helper_fns import extract_code_block
+from jb.verl.utils.reward_score.kotlin.kotlin_compiler import get_remote_compiler_response
+from jb.verl.utils.reward_score.reward_helper_fns import extract_code_block
 
 
 def compute_score_from_kotlin_compiler(data_sources, solution_strs, ground_truths, extra_infos) -> list[float] | list[dict]:

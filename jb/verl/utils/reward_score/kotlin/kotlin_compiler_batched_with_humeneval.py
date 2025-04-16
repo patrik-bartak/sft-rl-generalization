@@ -6,11 +6,11 @@ import jsonlines
 import mxeval.evaluation
 import pandas as pd
 
-from verl.utils.reward_score.kotlin_compiler import (
+from jb.verl.utils.reward_score.kotlin.kotlin_compiler import (
     get_remote_compiler_response,
 )
-from verl.utils.reward_score.mxeval_execution_parser import ExecutionParser
-from verl.utils.reward_score.reward_helper_fns import (
+from jb.verl.utils.reward_score.mxeval_execution_parser import ExecutionParser
+from jb.verl.utils.reward_score.reward_helper_fns import (
     RewardInput,
     RewardOutput,
     add_prefix_to_dict,

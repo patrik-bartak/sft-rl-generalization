@@ -3,9 +3,14 @@ from jb.verl.utils.reward_score.reward_helper_fns import extract_code_block, tim
 
 
 def compute_score_from_python_tests(data_source, solution_str, ground_truth, extra_info=None):
-    python_code = extract_code_block(solution_str, "python")
-    if python_code is None:
-        return -1.0
+    extract_code = False
+
+    if extract_code:
+        python_code = extract_code_block(solution_str, "python")
+        if python_code is None:
+            return -1.0
+    else:
+        python_code = extra_info["signature_with_docstring_and_imports"] + solution_str
     
     # First check if code compiles
     compilation_score = compute_compilation_score(python_code)
@@ -40,11 +45,12 @@ def compute_test_score(python_code, extra_info):
     if extra_info is None or 'tests' not in extra_info or not extra_info['tests']:
         return 0.0
         
+    entry_point = extra_info.get('entry_point', "None")
+
     # Check if it passes the test cases
-    entry_point = extra_info.get('entry_point', None)
     tests = extra_info.get('tests', [])
     
-    if not entry_point or not tests:
+    if not tests:
         return 0.0  # Compiles but no tests to run
         
     # Try to run each test
