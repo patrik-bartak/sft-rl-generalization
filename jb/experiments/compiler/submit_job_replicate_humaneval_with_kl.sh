@@ -25,7 +25,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     algorithm.kl_ctrl.horizon=1000 \
     algorithm.kl_ctrl.target_kl=0.1 \
     reward_model.reward_manager=batch \
-    custom_reward_function$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
+    custom_reward_function.path=$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
     custom_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
     actor_rollout_ref.model.path=deepseek-ai/deepseek-coder-1.3b-instruct \
     actor_rollout_ref.actor.optim.lr=1e-6 \

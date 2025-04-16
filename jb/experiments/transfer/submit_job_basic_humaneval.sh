@@ -4,11 +4,6 @@ source jb/experiments/vars.sh
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
-    python3 examples/data_preprocess/gsm8k.py --local_dir /home/user/data/gsm8k
-
-ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=$JB_RUNTIME_ENV_PATH \
-    -- \
     python3 $JB_DATA_PREPROCESS_DIR/kexercises_with_kotlin_humaneval.py --local_dir /home/user/data/kexercises_with_kotlin_humaneval
 
 ray job submit --address="http://127.0.0.1:8266" \
@@ -17,15 +12,14 @@ ray job submit --address="http://127.0.0.1:8266" \
     python3 -m verl.trainer.main_ppo \
     trainer.n_gpus_per_node=8 \
     trainer.nnodes=1 \
-    data.train_files=/home/user/data/gsm8k/train.parquet \
+    data.train_files=/home/user/data/kexercises_with_kotlin_humaneval/train.parquet \
     data.val_files=/home/user/data/kexercises_with_kotlin_humaneval/test.parquet \
     data.train_batch_size=256 \
     data.max_prompt_length=512 \
     data.max_response_length=256 \
-    reward_model.reward_manager=naive \
-    reward_model.reward_val_manager=batch \
-    custom_val_reward_function$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
-    custom_val_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
+    reward_model.reward_manager=batch \
+    custom_reward_function.path=$JB_REWARD_FN_DIR/kotlin/kotlin_compiler_batched_with_humeneval.py \
+    custom_reward_function.name=compute_score_from_kotlin_compiler_humaneval \
     actor_rollout_ref.model.path=Qwen/Qwen2.5-0.5B-Instruct \
     actor_rollout_ref.actor.optim.lr=1e-6 \
     actor_rollout_ref.actor.ppo_mini_batch_size=64 \
@@ -41,7 +35,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     trainer.use_custom_eval=True \
     trainer.logger=['wandb'] \
     trainer.project_name=rl_verl \
-    trainer.experiment_name=gsm8k_humaneval \
+    trainer.experiment_name=kexercises_with_kotlin_humaneval \
     trainer.default_hdfs_dir=null \
     trainer.save_freq=0 \
     trainer.test_freq=10 \
