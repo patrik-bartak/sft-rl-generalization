@@ -7,12 +7,41 @@ Copy `verl/trainer/runtime_env.yaml` into `jb/verl/trainer/runtime_env_jb.yaml` 
 Run `poetry install` to install requirements. 
 - optional requirements can be installed using `--extras` such as `poetry install --extras="vllm test mxeval codebleu"`
 
-Deploy cluster using `jb/cluster-configs`
+Deploy cluster using `kubectl apply -f <yaml>` and one of the `jb/cluster-configs`
 - make sure to change the deployment and service names to something unique
+- free up resources with `kubectl delete -f <yaml>`
 
 Submit a job using `jb/experiments/math/submit_job_basic.sh`
 
 Stop all jobs using `jb/experiments/ray_stop_all.sh`
+
+## Available experiments
+
+### Datasets
+
+From veRL
+- GSM8k
+- GEO3k
+- Hellaswag
+
+Added
+- Kexercises
+- MBPP
+- Humaneval
+
+### Rewards
+
+From veRL
+- Reasoning with ground truth (math, multiple choice)
+
+Added
+- IDEGym
+- Kotlin compiler
+- Python syntax + test
+- CodeBLEU similarity
+- Format reward
+
+For code generation, it is possible to do 1) direct completion or 2) chat completion. Direct completion only generates code from a signature and chat completion formats the prompt in a chat structure, allowing some reasoning, and outputting the code in a specific format. 
 
 ## Contributing
 
