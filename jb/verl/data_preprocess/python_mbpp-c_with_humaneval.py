@@ -46,7 +46,7 @@ if __name__ == '__main__':
     train_mbpp_dataset = datasets.load_dataset(mbpp_data_source)["test"]
     test_mbpp_dataset = datasets.load_dataset(mbpp_data_source)["validation"]
 
-    instruction = "# A completed Python function. Only the code, no other text."
+    instruction = "# A completed Python function. Only the code. No other text. No main function. No tests."
 
     # def make_humaneval_map_fn(split):
     #     def process_fn(example, idx):
@@ -103,7 +103,7 @@ if __name__ == '__main__':
                     "function_name": example['function_name'],
                     "function_signature": example['function_signature'],
                     "signature_with_docstring_and_imports": signature_with_docstring_and_imports,
-                    "test_list": [TEST_TEMPLATE % test for test in example['test_list']],
+                    "tests": [TEST_TEMPLATE % test for test in example['test_list']],
                     "code_completion": code_completion,
                 }
             }
