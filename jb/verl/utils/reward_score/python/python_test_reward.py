@@ -1,3 +1,6 @@
+import builtins
+import contextlib
+import io
 from jb.verl.utils.reward_score.reward_helper_fns import extract_code_block, timeout
 
 
@@ -44,34 +47,47 @@ def compute_test_score(python_code, extra_info):
     # If no extra_info or tests are provided, just return that it compiles
     if extra_info is None or 'tests' not in extra_info or not extra_info['tests']:
         return 0.0
-        
-    entry_point = extra_info.get('entry_point', "None")
 
-    # Check if it passes the test cases
+    entry_point = extra_info.get('entry_point', "None")
     tests = extra_info.get('tests', [])
-    
     if not tests:
-        return 0.0  # Compiles but no tests to run
-        
-    # Try to run each test
+        return 0.0
+
     test_results = []
+
     for test_code in tests:
-        # Combine the provided code with the test
-        full_code = f"{python_code}\n\n{test_code}\n\ntry:\n    check({entry_point})\n    test_passed = True\nexcept Exception as e:\n    test_passed = False\n"
-        
-        # Create a local namespace to execute the code
+        full_code = (
+            f"{python_code}\n\n"
+            f"{test_code}\n\n"
+            f"try:\n"
+            f"    check({entry_point})\n"
+            f"    test_passed = True\n"
+            f"except Exception:\n"
+            f"    test_passed = False\n"
+        )
+
+        # Minimal, clean global environment
+        safe_builtins = {
+            name: obj for name, obj in builtins.__dict__.items()
+            if name not in {'open', 'exec', 'eval', 'compile', '__import__'}
+        }
+
+        safe_globals = {
+            "__builtins__": safe_builtins,
+            "__name__": "__main__",
+        }
+
         namespace = {}
+
         try:
             with timeout(seconds=1):
-                exec(full_code, namespace)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    exec(full_code, safe_globals, namespace)
             test_results.append(namespace.get('test_passed', False))
         except Exception:
             test_results.append(False)
-    
-    # Return the proportion of tests passed
-    if not test_results:
-        return 0.0  # No tests were actually run
-    return sum(test_results) / len(test_results)
+
+    return sum(test_results) / len(test_results) if test_results else 0.0
 
 def test_python_compiler():
     """Test the Python compiler reward scoring function with different cases."""
