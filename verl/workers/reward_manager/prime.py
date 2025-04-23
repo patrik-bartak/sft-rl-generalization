@@ -78,6 +78,8 @@ async def parallel_compute_score_async(evaluation_func,
             scores.append(0.0)
         elif isinstance(result[0], (int, float, bool)):
             scores.append(float(result[0]))
+        elif isinstance(result[0], dict):
+            scores.append(result[0])
         else:
             scores.append(float(result[0][0]))
     return scores
@@ -121,14 +123,14 @@ class PrimeRewardManager:
                                              ground_truth,
                                              data_sources,
                                              extra_info=extra_info,
-                                             num_processes=64))
+                                             num_processes=256))
         except asyncio.TimeoutError as e:
             print('Global timeout in reward computing! Setting all as 0.')
             scores = [0. for _ in range(len(sequences_str))]
         except Exception as e:
             print(f"Unexpected error in batched reward computing. Setting all as 0.: {e}")
             scores = [0. for _ in range(len(sequences_str))]
-        data.batch['acc'] = torch.tensor(scores, dtype=torch.float32, device=prompt_ids.device)
+        # data.batch['acc'] = torch.tensor(scores, dtype=torch.float32, device=prompt_ids.device)
         return scores
 
     def __call__(self, data: DataProto, return_dict: bool = False):
@@ -147,9 +149,9 @@ class PrimeRewardManager:
         prompt_ids = data.batch['prompts']
         prompt_length = prompt_ids.shape[-1]
 
-        response_ids = data.batch['responses']
+        # response_ids = data.batch['responses']
         valid_response_length = data.batch['attention_mask'][:, prompt_length:].sum(dim=-1)
-        sequences_str = self.tokenizer.batch_decode(response_ids, skip_special_tokens=True)
+        # sequences_str = self.tokenizer.batch_decode(response_ids, skip_special_tokens=True)
         data_sources = data.non_tensor_batch['data_source']
 
         scores = self.verify(data)
@@ -159,6 +161,7 @@ class PrimeRewardManager:
 
             if isinstance(score, dict):
                 reward = score["score"]
+                del score["score"]
                 # Store the information including original reward
                 for key, value in score.items():
                     reward_extra_info[key].append(value)
@@ -171,9 +174,9 @@ class PrimeRewardManager:
             if data_source not in already_print_data_sources:
                 already_print_data_sources[data_source] = 0
 
-            if already_print_data_sources[data_source] < self.num_examine:
-                already_print_data_sources[data_source] += 1
-                print(sequences_str)
+            # if already_print_data_sources[data_source] < self.num_examine:
+                # already_print_data_sources[data_source] += 1
+                # print(sequences_str)
 
         if return_dict:
             return {
