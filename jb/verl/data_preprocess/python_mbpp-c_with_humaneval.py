@@ -30,7 +30,7 @@ def check(candidate):
     %s
 """
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--local_dir', default='$HOME/data/' + get_file_name(__file__))
     parser.add_argument('--hdfs_dir', default=None)
@@ -131,3 +131,6 @@ if __name__ == '__main__':
         makedirs(hdfs_dir, exist_ok=True)
 
         copy(src=local_dir, dst=hdfs_dir)
+
+if __name__ == '__main__':
+    main()

@@ -104,7 +104,7 @@ metadata:
   name: ray-worker-verl-patrik
   namespace: ml4se
 spec:
-  replicas: 0  # Number of worker nodes
+  replicas: 1
   selector:
     matchLabels:
       app: ray-worker-verl-patrik
@@ -138,7 +138,7 @@ spec:
             sleep 10
             # Start the Ray worker
             echo "Starting Ray worker node..."
-            ray start --address=ray-head-verl-patrik:6379 --num-gpus=8
+            ray start --address=ray-head-verl-patrik:6379 --num-gpus=4
             # Keep the process running
             echo "Ray worker node started, keeping container alive..."
             sleep infinity
@@ -149,12 +149,12 @@ spec:
           name: dshm
         resources:
           limits:
-            nvidia.com/gpu: "8"
+            nvidia.com/gpu: "4"
             cpu: "16"
             memory: "200Gi"
             ephemeral-storage: "5Gi"
           requests:
-            nvidia.com/gpu: "8"
+            nvidia.com/gpu: "4"
             memory: "100Gi"
             cpu: "16"
             ephemeral-storage: "4Gi"

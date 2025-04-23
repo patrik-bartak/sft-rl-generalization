@@ -16,6 +16,7 @@ FSDP PPO Trainer with Ray-based single controller.
 This trainer supports model-agonistic model initialization with huggingface
 """
 
+import importlib
 import os
 import uuid
 import warnings
@@ -417,6 +418,26 @@ class RayPPOTrainer(object):
                                 f"'{self.config.data.custom_cls.path}' must inherit from torch.utils.data.Dataset")
         else:
             dataset_cls = RLHFDataset
+        
+        # If a preprocess_path is provided, we will load the main function in the preprocess_path file
+        # and call it to preprocess the data
+        if self.config.data.preprocess_path is not None:
+            # Load the main function in the preprocess_path file
+            spec = importlib.util.spec_from_file_location("custom_module", self.config.data.preprocess_path)
+            module = importlib.util.module_from_spec(spec)
+            try:
+                spec.loader.exec_module(module)
+            except Exception as e:
+                raise RuntimeError(f"Error loading module from '{self.config.data.preprocess_path}': {e}")
+
+            function_name = "main"
+            if not hasattr(module, function_name):
+                raise AttributeError(f"Reward function '{function_name}' not found in '{self.config.data.preprocess_path}'.")
+
+            print(f"using customized reward function '{function_name}' from '{self.config.data.preprocess_path}'")
+
+            preprocess_main_fn = getattr(module, function_name)
+            preprocess_main_fn()
 
         self.train_dataset = dataset_cls(
             data_files=self.config.data.train_files,

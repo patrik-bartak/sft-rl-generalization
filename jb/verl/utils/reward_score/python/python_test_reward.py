@@ -1,8 +1,9 @@
-import builtins
-import contextlib
-import io
-from jb.verl.utils.reward_score.reward_helper_fns import extract_code_block, timeout
 
+from typing import Dict, List
+
+import requests
+
+from jb.verl.utils.reward_score.reward_helper_fns import extract_code_block
 
 
 def compute_score_from_python_tests(data_source, solution_str, ground_truth, extra_info=None):
@@ -14,11 +15,6 @@ def compute_score_from_python_tests(data_source, solution_str, ground_truth, ext
             return -1.0
     else:
         python_code = extra_info["signature_with_docstring_and_imports"] + solution_str
-    
-    # First check if code compiles
-    compilation_score = compute_compilation_score(python_code)
-    if compilation_score < 0:
-        return compilation_score  # Return early if compilation fails
     
     # Then check if tests pass
     test_score = compute_test_score(python_code, extra_info)
@@ -59,35 +55,51 @@ def compute_test_score(python_code, extra_info):
         full_code = (
             f"{python_code}\n\n"
             f"{test_code}\n\n"
-            f"try:\n"
-            f"    check({entry_point})\n"
-            f"    test_passed = True\n"
-            f"except Exception:\n"
-            f"    test_passed = False\n"
+            f"check({entry_point})\n"
         )
 
-        # Minimal, clean global environment
-        safe_builtins = {
-            name: obj for name, obj in builtins.__dict__.items()
-            if name not in {'open', 'exec', 'eval', 'compile', '__import__'}
-        }
+        response = requests.post('http://sandbox-fusion.ml4se.svc.cluster.local:8080/run_code', json={
+            'code': full_code,
+            'language': 'python',
+            'run_timeout': 10,
+            'compile_timeout': 10,
+        })
 
-        safe_globals = {
-            "__builtins__": safe_builtins,
-            "__name__": "__main__",
-        }
+        response_json = response.json()
+        status = response_json['status']
+        if status.lower() == 'success':
+            test_results.append(1.0)
+        else:
+            stderr = response_json['run_result']['stderr']
+            if 'AssertionError' in stderr:
+                test_results.append(0.0)
+            elif 'SyntaxError' in stderr or 'IndentationError' in stderr:
+                test_results.append(-1.0)
+            else:
+                test_results.append(-1.0)
+    
+    assert len(test_results) > 0, "No test results"
 
-        namespace = {}
+    reward = sum(test_results) / len(test_results) if test_results else 0.0
 
-        try:
-            with timeout(seconds=1):
-                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                    exec(full_code, safe_globals, namespace)
-            test_results.append(namespace.get('test_passed', False))
-        except Exception:
-            test_results.append(False)
+    # test_acc checks if all the tests pass
+    test_acc = 1.0 if reward == 1.0 else 0.0
+    # runtime_acc checks if the code runs without any errors, regardles of whether the tests pass or not
+    runtime_acc = 1.0 if all(result != -1.0 for result in test_results) else 0.0
+    # test_one_acc checks if the code passes at least one test
+    test_one_acc = 1.0 if any(result == 1.0 for result in test_results) else 0.0
+    # test_prop_acc checks the proportion of tests that pass
+    test_results_no_errors = [result for result in test_results if result >= 0.0]
+    test_prop_acc = sum(test_results_no_errors) / len(test_results) if test_results_no_errors else 0.0
 
-    return sum(test_results) / len(test_results) if test_results else 0.0
+    return {
+        "score": reward,
+        "test_acc": test_acc,
+        "runtime_acc": runtime_acc,
+        "test_one_acc": test_one_acc,
+        "test_prop_acc": test_prop_acc,
+    }
+
 
 def test_python_compiler():
     """Test the Python compiler reward scoring function with different cases."""
