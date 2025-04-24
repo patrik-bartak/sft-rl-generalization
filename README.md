@@ -15,6 +15,54 @@ Submit a job using `jb/experiments/math/submit_job_basic.sh`
 
 Stop all jobs using `jb/experiments/ray_stop_all.sh`
 
+## Project structure
+
+We aim to keep the project structure as consistent with verl as possible to minimize conflicts. Where possible, all changes should be contained in the `jb` folder. 
+
+Most important parts of the project are explained below. 
+
+```
+jb-verl/
+    ├── docker/                    - [V] Dockerfiles
+    ├── examples/                  - [V] Example code and usage demonstrations, as well as data preprocessing
+    ├── jb/                        - [J] JetBrains specific implementations
+    │   ├── cluster-configs/           - Kubernetes configuration files for deploying the model training infrastructure
+    │   ├── docker/                    - Dockerfiles for containerized environments
+    │   ├── experiments/               - Experiment configurations and bash scripts
+    │   └── verl/                      - JetBrains extensions to the veRL framework, mirroring veRL's structure
+    │       ├── data_preprocess/          - Data preprocessing scripts for various datasets
+    │       │   ├── python_humaneval.py       - HumanEval dataset preprocessing
+    │       │   ├── python_mbpp-c_with_humaneval.py - MBPP-C dataset with HumanEval preprocessing
+    │       │   ├── kexercises.py             - Kotlin exercises preprocessing
+    │       │   └── ...                       - Other preprocessing scripts
+    │       ├── trainer/                  - Training code and config
+    │       │   ├── ppo/                      - Custom PPO trainer implementations
+    │       │   ├── config/                   - Custom hydra config files
+    │       │   └── runtime_env_jb.yaml       - Runtime environment config for the Ray cluster
+    │       └── utils/                    - Utility functions (for now just reward scoring functions)
+    │           └── reward_score/             - Reward scoring functions for different purposes
+    │               ├── idegym/                   - IDEGym reward mechanisms
+    │               ├── kotlin/                   - Kotlin-specific rewards
+    │               ├── python/                   - Python-specific rewards 
+    │               └── ...                       - Other reward implementations
+    ├── tests/                     - [V] Test cases and test suites
+    ├── verl/                      - [V] Core veRL framework code
+    ├── .gitignore                 - [V] Git ignore specifications
+    ├── .readthedocs.yaml          - [V] ReadTheDocs configuration
+    ├── .style.yapf                - [V] YAPF formatting configuration
+    ├── LICENSE                    - [V] Project license information
+    ├── Notice.txt                 - [V] Additional legal notices
+    ├── README-verl.md             - [V] Original veRL documentation
+    ├── README.md                  - [J] Main project documentation
+    ├── poetry.lock                - [V] Poetry lock file for dependencies
+    ├── pyproject-verl.toml        - [V] Original veRL pyproject configuration
+    ├── pyproject.toml             - [J] Project configuration and dependency management
+    ├── requirements.txt           - [V] Python package requirements
+    ├── requirements_sglang.txt    - [V] SG Language specific requirements
+    ├── setup.py                   - [V] Package installation script
+    └── verl_demo.log              - [V] Demo log output
+```
+
 ## Available experiments
 
 ### Datasets
