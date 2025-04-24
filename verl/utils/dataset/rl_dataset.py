@@ -105,9 +105,6 @@ class RLHFDataset(Dataset):
         self.num_workers = config.get("filter_overlong_prompts_workers", max(1, os.cpu_count() // 4))
         self.num_workers = min(self.num_workers, os.cpu_count())
 
-        # no_template = "{{ bos_token }}{{ messages }}"
-        # self.tokenizer.chat_template = no_template
-
         # whether to store the dataset in state_dict()
         # default not store
         self.serialize_dataset = False

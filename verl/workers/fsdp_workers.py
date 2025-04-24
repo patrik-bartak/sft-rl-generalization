@@ -710,8 +710,7 @@ class CriticWorker(Worker):
         with init_context(), warnings.catch_warnings():
             warnings.simplefilter("ignore")
             setattr(critic_model_config, 'classifier_dropout', 0.)
-            #TODO: submit this bug fix for hidden_dropout
-            setattr(critic_model_config, 'hidden_dropout', 0)
+            setattr(critic_model_config, 'hidden_dropout', '0')
             critic_module = AutoModelForTokenClassification.from_pretrained(pretrained_model_name_or_path=local_path,
                                                                             torch_dtype=torch_dtype,
                                                                             config=critic_model_config,
