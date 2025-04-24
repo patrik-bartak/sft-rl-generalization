@@ -1,3 +1,6 @@
+"""
+Common functions for the data preprocess scripts
+"""
 import os
 
 

@@ -1,3 +1,4 @@
+# Service and deployment for the Ray cluster for submitting training runs
 apiVersion: v1
 kind: Service
 metadata:

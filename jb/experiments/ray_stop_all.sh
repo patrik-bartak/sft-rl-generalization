@@ -1,4 +1,5 @@
 #!/bin/bash
+# Script to stop all running Ray jobs on the cluster, assuming the cluster is forwarded to localhost at port 8266
 
 # Address of the Ray cluster
 RAY_ADDRESS="http://127.0.0.1:8266"
