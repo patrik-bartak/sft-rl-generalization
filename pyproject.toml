@@ -1,3 +1,8 @@
+# ===================================================================================
+# This pyproject.toml is the forked JB version of the verl project
+# Poetry is used to manage dependencies instead of setuptools
+# ===================================================================================
+
 [tool.poetry]
 name = "verl"
 version = "0.0.1"  # Placeholder or managed dynamically with a plugin
@@ -73,9 +78,13 @@ requires = ["poetry-core>=1.0.0"]
 build-backend = "poetry.core.masonry.api"
 
 
-# ===============================
+
+
+
+
+# ===================================================================================
 # Below is the original pyproject.toml of the verl project
-# ===============================
+# ===================================================================================
 
 # -------------------------------
 # build-system (commented out because we use poetry to build the project instead of setuptools)
