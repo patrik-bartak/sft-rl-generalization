@@ -1,5 +1,6 @@
 #!/bin/bash
-source jb/experiments/vars.sh
+# Experiment to replicate the results using the Kotlin compiler and humaneval dataset of the original JB RL repo
+# with a larger entropy loss coefficient
 source jb/experiments/vars.sh
 
 ray job submit --address="http://127.0.0.1:8266" \

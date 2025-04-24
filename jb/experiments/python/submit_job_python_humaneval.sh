@@ -1,4 +1,5 @@
 #!/bin/bash
+# Experiment to train using a unit test reward on the humaneval dataset and test on the humaneval test set
 
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=verl_jb/trainer/runtime_env_jb.yaml \
