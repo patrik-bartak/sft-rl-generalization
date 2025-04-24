@@ -61,7 +61,7 @@ def get_custom_reward_fn(config):
 
 
 # Path used to be `config` but now we use `../../jb/verl/trainer/config` for custom default config
-@hydra.main(config_path='../../jb/verl/trainer/config', config_name='ppo_trainer_jb', version_base=None)
+@hydra.main(config_path=None, config_name=None, version_base=None)
 def main(config):
     run_ppo(config)
 
