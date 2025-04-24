@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Preprocess the GSM8k dataset to parquet format
+Preprocess the TACO dataset with the HumanEval dataset to parquet format
 """
 
 import argparse

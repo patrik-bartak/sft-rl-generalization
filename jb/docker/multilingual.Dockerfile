@@ -1,3 +1,6 @@
+# Multilingual image for running the cluster with compilers for several languages needed for mxeval evaluation
+# This is used only when the mxeval evaluation is needed
+
 FROM whatcanyousee/verl:vemlp-th2.4.0-cu124-vllm0.6.3-ray2.10-te2.0-megatron0.11.0-v0.0.6
 ENV TZ=Europe/Amsterdam
 ENV DEBIAN_FRONTEND=noninteractive

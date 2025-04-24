@@ -29,6 +29,7 @@ jb-verl/
     │   ├── cluster-configs/           - Kubernetes configuration files for deploying the model training infrastructure
     │   ├── docker/                    - Dockerfiles for containerized environments
     │   ├── experiments/               - Experiment configurations and bash scripts
+    │   ├── tests/                     - Tests for JB implementations
     │   └── verl/                      - JetBrains extensions to the veRL framework, mirroring veRL's structure
     │       ├── data_preprocess/          - Data preprocessing scripts for various datasets
     │       │   ├── python_humaneval.py       - HumanEval dataset preprocessing
@@ -45,7 +46,7 @@ jb-verl/
     │               ├── kotlin/                   - Kotlin-specific rewards
     │               ├── python/                   - Python-specific rewards 
     │               └── ...                       - Other reward implementations
-    ├── tests/                     - [V] Test cases and test suites
+    ├── tests/                     - [V] Unit tests, end to end tests
     ├── verl/                      - [V] Core veRL framework code
     ├── .gitignore                 - [V] Git ignore specifications
     ├── .readthedocs.yaml          - [V] ReadTheDocs configuration
