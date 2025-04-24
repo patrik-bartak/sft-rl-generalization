@@ -1,9 +1,11 @@
 #!/bin/bash
+# Experiment to train using a unit test reward on the mbpp-c dataset and test on both humaneval and the mbpp-c test set
+# with entropy in the reward function and sampling for validation instead of greedy generation
 
-# ray job submit --address="http://127.0.0.1:8266" \
-#     --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
-#     -- \
-#     python3 jb/verl/data_preprocess/python_mbpp-c_with_humaneval.py --local_dir /home/user/data/python_mbpp-c_with_humaneval
+ray job submit --address="http://127.0.0.1:8266" \
+    --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
+    -- \
+    python3 jb/verl/data_preprocess/python_mbpp-c_with_humaneval.py --local_dir /home/user/data/python_mbpp-c_with_humaneval
 
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \

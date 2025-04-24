@@ -1,4 +1,6 @@
 #!/bin/bash
+# Experiment to replicate the results using the Kotlin compiler and humaneval dataset of the original JB RL repo
+# with KL penalty in the reward function
 source jb/experiments/vars.sh
 
 ray job submit --address="http://127.0.0.1:8266" \

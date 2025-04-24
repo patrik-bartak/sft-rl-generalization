@@ -1,4 +1,5 @@
 #!/bin/bash
+# Experiment to run an example training run of math reasoning that was in the original verl project
 source jb/experiments/vars.sh
 
 ray job submit --address="http://127.0.0.1:8266" \

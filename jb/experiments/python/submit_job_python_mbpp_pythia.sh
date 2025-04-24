@@ -1,4 +1,6 @@
 #!/bin/bash
+# Experiment to train using a unit test reward on the mbpp-c dataset and test on both humaneval and the mbpp-c test set
+# using a pythia model
 
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
