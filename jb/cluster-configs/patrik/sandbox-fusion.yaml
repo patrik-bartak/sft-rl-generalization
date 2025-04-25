@@ -1,0 +1,61 @@
+# Service and deployment for the sandbox-fusion server that allows remote code compilation and execution
+apiVersion: v1
+kind: Service
+metadata:
+  name: sandbox-fusion
+  namespace: REDACTED_NAMESPACE
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  selector:
+    app: sandbox-fusion
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sandbox-fusion
+  namespace: REDACTED_NAMESPACE
+spec:
+  replicas: 1  # Single node deployment
+  selector:
+    matchLabels:
+      app: sandbox-fusion
+  template:
+    metadata:
+      labels:
+        app: sandbox-fusion
+    spec:
+      # Add tolerations for REDACTED_NAMESPACE taint
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        - key: REDACTED_NAMESPACE
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      # Add affinity to avoid GPU nodes
+      # affinity:
+      #   nodeAffinity:
+      #     requiredDuringSchedulingIgnoredDuringExecution:
+      #       nodeSelectorTerms:
+      #       - matchExpressions:
+      #         - key: nvidia.com/gpu
+      #           operator: DoesNotExist
+      containers:
+      - name: sandbox-fusion
+        image: volcengine/sandbox-fusion:server-20241204
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:  # Min
+            cpu: "16"  # Requested vCPUs - adjust as needed
+            memory: "20Gi"  # Requested memory - adjust as needed
+          limits:  # Max
+            cpu: "64"  # Specify number of vCPUs here
+            memory: "100Gi"  # Example memory limit
