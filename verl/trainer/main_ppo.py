@@ -14,15 +14,25 @@
 """
 Note that we don't combine the main with ray_trainer as ray_trainer is used by other main.
 """
-from verl.trainer.ppo.ray_trainer import RayPPOTrainer
-
+import importlib.util
 import os
-import ray
+import sys
+from functools import partial
+
 import hydra
+import ray
+
+from jb.verl.trainer.ppo.custom_eval_ray_trainer import CustomEvalRayPPOTrainer
+from verl.trainer.ppo.ray_trainer import RayPPOTrainer
 
 
 def get_custom_reward_fn(config):
-    import importlib.util, sys
+    """
+    Load and return a custom reward function wrapped with additional kwargs.
+    
+    :param config: Dictionary containing reward function path, name, and kwargs
+    :return: A partially applied reward function that can be pickled
+    """
     reward_fn_config = config.get("custom_reward_function") or {}
     file_path = reward_fn_config.get("path")
     if not file_path:
@@ -43,18 +53,15 @@ def get_custom_reward_fn(config):
     if not hasattr(module, function_name):
         raise AttributeError(f"Reward function '{function_name}' not found in '{file_path}'.")
 
-    print(f"using customized reward function '{function_name}' from '{file_path}'")
+    print(f"Using customized reward function '{function_name}' from '{file_path}'")
     raw_fn = getattr(module, function_name)
-
     reward_kwargs = dict(reward_fn_config.get("reward_kwargs", {}))
 
-    def wrapped_fn(*args, **kwargs):
-        return raw_fn(*args, **kwargs, **reward_kwargs)
-
-    return wrapped_fn
+    return partial(raw_fn, **reward_kwargs)
 
 
-@hydra.main(config_path='config', config_name='ppo_trainer', version_base=None)
+# Path used to be `config` but now we use `../../jb/verl/trainer/config` for custom default config
+@hydra.main(config_path=None, config_name=None, version_base=None)
 def main(config):
     run_ppo(config)
 
@@ -81,10 +88,12 @@ def run_ppo(config) -> None:
 class TaskRunner:
 
     def run(self, config):
-        from verl.utils.fs import copy_to_local
         # print initial config
         from pprint import pprint
+
         from omegaconf import OmegaConf
+
+        from verl.utils.fs import copy_to_local
         pprint(OmegaConf.to_container(config, resolve=True))  # resolve=True will eval symbol values
         OmegaConf.resolve(config)
 
@@ -92,7 +101,7 @@ class TaskRunner:
         local_path = copy_to_local(config.actor_rollout_ref.model.path)
 
         # instantiate tokenizer
-        from verl.utils import hf_tokenizer, hf_processor
+        from verl.utils import hf_processor, hf_tokenizer
         trust_remote_code = config.data.get('trust_remote_code', False)
         tokenizer = hf_tokenizer(local_path, trust_remote_code=trust_remote_code)
         processor = hf_processor(local_path, use_fast=True)  # used for multimodal LLM, could be none
@@ -100,14 +109,17 @@ class TaskRunner:
         # define worker classes
         if config.actor_rollout_ref.actor.strategy == 'fsdp':
             assert config.actor_rollout_ref.actor.strategy == config.critic.strategy
-            from verl.workers.fsdp_workers import ActorRolloutRefWorker, CriticWorker
             from verl.single_controller.ray import RayWorkerGroup
+            from verl.workers.fsdp_workers import ActorRolloutRefWorker, CriticWorker
             ray_worker_group_cls = RayWorkerGroup
 
         elif config.actor_rollout_ref.actor.strategy == 'megatron':
             assert config.actor_rollout_ref.actor.strategy == config.critic.strategy
-            from verl.workers.megatron_workers import ActorRolloutRefWorker, CriticWorker
             from verl.single_controller.ray.megatron import NVMegatronRayWorkerGroup
+            from verl.workers.megatron_workers import (
+                ActorRolloutRefWorker,
+                CriticWorker,
+            )
             ray_worker_group_cls = NVMegatronRayWorkerGroup
 
         else:
@@ -170,26 +182,39 @@ class TaskRunner:
         compute_score = get_custom_reward_fn(config)
         reward_kwargs = dict(config.reward_model.get("reward_kwargs", {}))
         reward_fn = reward_manager_cls(tokenizer=tokenizer,
-                                       num_examine=0,
+                                       num_examine=config.reward_model.num_examine,
                                        compute_score=compute_score,
                                        reward_fn_key=config.data.reward_fn_key,
                                        **reward_kwargs)
 
         # Note that we always use function-based RM for validation
         val_reward_fn = reward_manager_cls(tokenizer=tokenizer,
-                                           num_examine=1,
+                                           num_examine=config.reward_model.val_num_examine,
                                            compute_score=compute_score,
                                            reward_fn_key=config.data.reward_fn_key)
         resource_pool_manager = ResourcePoolManager(resource_pool_spec=resource_pool_spec, mapping=mapping)
 
-        trainer = RayPPOTrainer(config=config,
-                                tokenizer=tokenizer,
-                                processor=processor,
-                                role_worker_mapping=role_worker_mapping,
-                                resource_pool_manager=resource_pool_manager,
-                                ray_worker_group_cls=ray_worker_group_cls,
-                                reward_fn=reward_fn,
-                                val_reward_fn=val_reward_fn)
+        if config.trainer.use_custom_eval:
+            print("Using trainer class: CustomEvalRayPPOTrainer")
+            trainer = CustomEvalRayPPOTrainer(config=config,
+                                              tokenizer=tokenizer,
+                                              processor=processor,
+                                              role_worker_mapping=role_worker_mapping,
+                                              resource_pool_manager=resource_pool_manager,
+                                              ray_worker_group_cls=ray_worker_group_cls,
+                                              reward_fn=reward_fn,
+                                              val_reward_fn=val_reward_fn)
+        else:
+            print("Using trainer class: RayPPOTrainer")
+            trainer = RayPPOTrainer(config=config,
+                                    tokenizer=tokenizer,
+                                    processor=processor,
+                                    role_worker_mapping=role_worker_mapping,
+                                    resource_pool_manager=resource_pool_manager,
+                                    ray_worker_group_cls=ray_worker_group_cls,
+                                    reward_fn=reward_fn,
+                                    val_reward_fn=val_reward_fn)
+
         trainer.init_workers()
         trainer.fit()
 
