@@ -17,6 +17,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     data.train_batch_size=128 \
     data.max_prompt_length=1024 \
     data.max_response_length=4024 \
+    data.custom_chat_template='{{ bos_token }}{{ messages }}' \
     algorithm.adv_estimator=grpo \
     reward_model.reward_manager=naive \
     custom_reward_function.path=verl/utils/reward_score/python/python_test_reward.py \
