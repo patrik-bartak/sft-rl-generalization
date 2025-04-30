@@ -26,7 +26,6 @@ from verl.trainer.ppo.ray_trainer import RayPPOTrainer
 
 def get_custom_reward_fn(config):
     import importlib.util, sys
-
     reward_fn_config = config.get("custom_reward_function") or {}
     file_path = reward_fn_config.get("path")
     if not file_path:
@@ -47,8 +46,9 @@ def get_custom_reward_fn(config):
     if not hasattr(module, function_name):
         raise AttributeError(f"Reward function '{function_name}' not found in '{file_path}'.")
 
-    print(f"Using customized reward function '{function_name}' from '{file_path}'")
+    print(f"using customized reward function '{function_name}' from '{file_path}'")
     raw_fn = getattr(module, function_name)
+    
     reward_kwargs = dict(reward_fn_config.get("reward_kwargs", {}))
 
     return partial(raw_fn, **reward_kwargs)
