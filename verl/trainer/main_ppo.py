@@ -14,9 +14,7 @@
 """
 Note that we don't combine the main with ray_trainer as ray_trainer is used by other main.
 """
-import importlib.util
 import os
-import sys
 from functools import partial
 
 import hydra
@@ -27,12 +25,8 @@ from verl.trainer.ppo.ray_trainer import RayPPOTrainer
 
 
 def get_custom_reward_fn(config):
-    """
-    Load and return a custom reward function wrapped with additional kwargs.
-    
-    :param config: Dictionary containing reward function path, name, and kwargs
-    :return: A partially applied reward function that can be pickled
-    """
+    import importlib.util, sys
+
     reward_fn_config = config.get("custom_reward_function") or {}
     file_path = reward_fn_config.get("path")
     if not file_path:
