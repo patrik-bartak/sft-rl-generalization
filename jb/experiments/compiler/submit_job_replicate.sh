@@ -12,6 +12,8 @@ ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=$JB_RUNTIME_ENV_PATH \
     -- \
     python3 -m verl.trainer.main_ppo \
+    --config-name="ppo_trainer_jb" \
+    --config-path="../../jb/verl/trainer/config" \
     trainer.n_gpus_per_node=8 \
     trainer.nnodes=1 \
     data.train_files=/home/user/data/kexercises/train.parquet \
