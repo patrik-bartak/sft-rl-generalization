@@ -94,6 +94,7 @@ def compute_test_score(python_code, extra_info):
 
     return {
         "score": reward,
+        "rew": reward,
         "test_acc": test_acc,
         "runtime_acc": runtime_acc,
         "test_one_acc": test_one_acc,

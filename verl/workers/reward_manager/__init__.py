@@ -16,3 +16,4 @@ from .naive import NaiveRewardManager
 from .prime import PrimeRewardManager
 from .batch import BatchRewardManager
 from .dapo import DAPORewardManager
+from .prime_with_multi_eval import PrimeWithMultiEvalRewardManager

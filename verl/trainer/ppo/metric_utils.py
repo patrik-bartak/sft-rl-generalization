@@ -223,13 +223,16 @@ def process_validation_metrics(data_sources: list[str],
         var2vals = data_src2prompt2var2vals[data_source][prompt]
         for var_name, var_vals in infos_dict.items():
             var2vals[var_name].append(var_vals[sample_idx])
-
+    
     # Calculate metrics for each group
     data_src2prompt2var2metric = defaultdict(lambda: defaultdict(lambda: defaultdict(dict)))
     for data_source, prompt2var2vals in data_src2prompt2var2vals.items():
         for prompt, var2vals in prompt2var2vals.items():
             for var_name, var_vals in var2vals.items():
                 if isinstance(var_vals[0], str):
+                    continue
+                # If all values are none for a given metric, skip it
+                if all(val is None for val in var_vals):
                     continue
                 metric = {}
                 n_resps = len(var_vals)
@@ -280,3 +283,165 @@ def process_validation_metrics(data_sources: list[str],
                 data_src2var2metric2val[data_source][var_name][metric_name] = np.mean(prompt_vals)
 
     return data_src2var2metric2val
+
+
+if __name__ == "__main__":
+    from pprint import pprint
+
+    data_sources = ["humaneval", "humaneval", "python", "python"]
+    sample_inputs = ["def add1(a, b):", "def add2(a, b):", "def add3(a, b):", "def add4(a, b):"]
+    infos_dict = {"reward": [None, None, 0.5, 0.2], "test_acc": [0.5, 0.6, 0.7, 0.8], "heval_pass@1": [1.0, 1.0, 0.5, None]}
+
+    for key_info, lst in infos_dict.items():
+        assert len(lst) == 0 or len(lst) == len(sample_inputs), f"{key_info}: {len(lst)=}, {len(sample_inputs)=}"
+
+    data_src2var2metric2val = process_validation_metrics(data_sources, sample_inputs, infos_dict)
+    
+    metric_dict = {}
+    for data_source, var2metric2val in data_src2var2metric2val.items():
+        core_var = "acc" if "acc" in var2metric2val else "reward"
+        for var_name, metric2val in var2metric2val.items():
+            n_max = max([int(name.split("@")[-1].split("/")[0]) for name in metric2val.keys()])
+            for metric_name, metric_val in metric2val.items():
+                if (var_name == core_var) and any(
+                        metric_name.startswith(pfx) for pfx in ["mean", "maj", "best"]) and (f"@{n_max}"
+                                                                                                in metric_name):
+                    metric_sec = "val-core"
+                else:
+                    metric_sec = "val-aux"
+                pfx = f"{metric_sec}/{data_source}/{var_name}/{metric_name}"
+                metric_dict[pfx] = metric_val
+
+    pprint(metric_dict)
+
+
+
+# 0it [00:00, ?it/s]
+# 161it [00:00, 6227.54it/s]
+# (TaskRunner pid=200642) 
+#   0%|          | 0/161 [00:00<?, ?it/s]
+# (TaskRunner pid=200642) Processing HumanEval for perl
+# (TaskRunner pid=200642) Skip reading problems -- using problem_file (dict) as problems
+# (TaskRunner pid=200642) Reading samples...
+# (TaskRunner pid=200642) Running test suites...
+# (TaskRunner pid=200642) 
+#  99%|█████████▉| 160/161 [00:00<00:00, 1534.38it/s]
+# 100%|██████████| 161/161 [00:00<00:00, 1481.32it/s]
+# (TaskRunner pid=200642) 
+#   0%|          | 0/161 [00:00<?, ?it/s]
+# 100%|██████████| 161/161 [00:00<00:00, 22254.25it/s]
+# (TaskRunner pid=200642) Writing results to answers_perl.jsonl_results.jsonl...
+# (TaskRunner pid=200642) WILL THROW ERROR: rew: len(lst)=84, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: test_acc: len(lst)=84, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: runtime_acc: len(lst)=84, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: test_one_acc: len(lst)=84, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: test_prop_acc: len(lst)=84, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_swift_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_swift_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_swift_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_swift_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_swift_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_swift_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_swift_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_typescript_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_typescript_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_typescript_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_typescript_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_typescript_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_typescript_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_typescript_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_python_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_python_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_python_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_python_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_python_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_python_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_python_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_go_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_go_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_go_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_go_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_go_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_go_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_go_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_javascript_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_javascript_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_javascript_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_javascript_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_javascript_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_javascript_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_javascript_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_php_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_php_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_php_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_php_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_php_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_php_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_php_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_java_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_java_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_java_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_java_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_java_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_java_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_java_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_ruby_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_ruby_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_ruby_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_ruby_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_ruby_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_ruby_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_ruby_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_scala_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_scala_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_scala_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_scala_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_scala_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_scala_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_scala_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_kotlin_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_kotlin_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_kotlin_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_kotlin_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_kotlin_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_kotlin_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_kotlin_generations: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_perl_pass@1: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_perl_pass_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_perl_test_fail_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_perl_compilation_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_perl_runtime_error_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_perl_out_of_time_rate: len(lst)=1934, len(sample_scores)=2018
+# (TaskRunner pid=200642) WILL THROW ERROR: humaneval_perl_generations: len(lst)=1934, len(sample_scores)=2018
+# Error executing job with overrides: ['trainer.n_gpus_per_node=4', 'trainer.nnodes=1', 'data.train_files=/home/user/data/python_mbpp-c_with_humaneval/train.parquet', 'data.val_files=/home/user/data/python_mbpp-c_with_humaneval/test.parquet', 'data.train_batch_size=64', 'data.max_prompt_length=1024', 'data.max_response_length=1024', "data.custom_chat_template='{{ bos_token }}{{ messages }}'", 'algorithm.adv_estimator=grpo', 'reward_model.reward_manager=prime_with_multi_eval', 'custom_reward_function.path=jb/verl/utils/reward_score/python/python_test_reward.py', 'custom_reward_function.name=compute_score_from_python_tests', 'actor_rollout_ref.model.path=deepseek-ai/deepseek-coder-1.3b-base', 'actor_rollout_ref.actor.optim.lr=1e-6', 'actor_rollout_ref.actor.ppo_mini_batch_size=64', 'actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=4', 'actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=8', 'actor_rollout_ref.rollout.tensor_model_parallel_size=1', 'actor_rollout_ref.rollout.gpu_memory_utilization=0.8', 'actor_rollout_ref.rollout.n=4', 'actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=4', 'algorithm.kl_ctrl.kl_coef=0.001', 'trainer.logger=[wandb]', 'trainer.project_name=rl_verl', 'trainer.experiment_name=python_mbpp-c_with_multieval', 'trainer.val_before_train=True', 'trainer.use_custom_eval=True', 'trainer.default_hdfs_dir=null', 'trainer.save_freq=0', 'trainer.test_freq=10', 'trainer.total_epochs=10']
+# Traceback (most recent call last):
+#   File "/tmp/ray/session_2025-05-07_02-08-21_825456_7/runtime_resources/working_dir_files/_ray_pkg_7805b5aaed1ee340/verl/trainer/main_ppo.py", line 60, in main
+#     run_ppo(config)
+#   File "/tmp/ray/session_2025-05-07_02-08-21_825456_7/runtime_resources/working_dir_files/_ray_pkg_7805b5aaed1ee340/verl/trainer/main_ppo.py", line 78, in run_ppo
+#     ray.get(runner.run.remote(config))
+#   File "/usr/local/lib/python3.12/site-packages/ray/_private/auto_init_hook.py", line 21, in auto_init_wrapper
+#     return fn(*args, **kwargs)
+#            ^^^^^^^^^^^^^^^^^^^
+#   File "/usr/local/lib/python3.12/site-packages/ray/_private/client_mode_hook.py", line 103, in wrapper
+#     return func(*args, **kwargs)
+#            ^^^^^^^^^^^^^^^^^^^^^
+#   File "/usr/local/lib/python3.12/site-packages/ray/_private/worker.py", line 2771, in get
+#     values, debugger_breakpoint = worker.get_objects(object_refs, timeout=timeout)
+#                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#   File "/usr/local/lib/python3.12/site-packages/ray/_private/worker.py", line 919, in get_objects
+#     raise value.as_instanceof_cause()
+# ray.exceptions.RayTaskError(AssertionError): ray::TaskRunner.run() (pid=200642, ip=10.89.13.113, actor_id=f4128f08e51b469e8a8744fc0f000000, repr=<main_ppo.TaskRunner object at 0x7f8c91260d40>)
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#   File "/tmp/ray/session_2025-05-07_02-08-21_825456_7/runtime_resources/working_dir_files/_ray_pkg_7805b5aaed1ee340/verl/trainer/main_ppo.py", line 217, in run
+#     trainer.fit()
+#   File "/tmp/ray/session_2025-05-07_02-08-21_825456_7/runtime_resources/working_dir_files/_ray_pkg_7805b5aaed1ee340/verl/trainer/ppo/ray_trainer.py", line 815, in fit
+#     val_metrics = self._validate()
+#                   ^^^^^^^^^^^^^^^^
+#   File "/tmp/ray/session_2025-05-07_02-08-21_825456_7/runtime_resources/working_dir_files/_ray_pkg_7805b5aaed1ee340/jb/verl/trainer/ppo/custom_eval_ray_trainer.py", line 97, in _validate
+#     assert len(lst) == 0 or len(lst) == len(sample_scores), f"{key_info}: {len(lst)=}, {len(sample_scores)=}"
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# AssertionError: rew: len(lst)=84, len(sample_scores)=2018
+
+# Set the environment variable HYDRA_FULL_ERROR=1 for a complete stack trace.
+# (TaskRunner pid=200642) wandb:                                                                                
