@@ -43,6 +43,7 @@ spec:
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
+        fsGroup: 1000
       imagePullSecrets:
       - name: code-modeling-registry-admin-secret
       containers:
@@ -75,12 +76,12 @@ spec:
               fieldPath: status.podIP
         resources:
           limits:
-            nvidia.com/gpu: "8"
+            nvidia.com/gpu: "4"
             cpu: "16"
             memory: "200Gi"
             ephemeral-storage: "5Gi"
           requests:
-            nvidia.com/gpu: "8"
+            nvidia.com/gpu: "4"
             memory: "100Gi"
             cpu: "16"
             ephemeral-storage: "4Gi"
@@ -105,7 +106,7 @@ metadata:
   name: ray-worker-verl-patrik
   namespace: ml4se
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: ray-worker-verl-patrik
@@ -124,6 +125,7 @@ spec:
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
+        fsGroup: 1000
       imagePullSecrets:
       - name: code-modeling-registry-admin-secret
       containers:
