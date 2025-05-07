@@ -20,6 +20,7 @@ import os
 from pprint import pprint
 
 import datasets
+from datasets import concatenate_datasets
 
 from jb.verl.data_preprocess.common import get_file_name
 from verl.utils.hdfs_io import copy, makedirs
@@ -37,10 +38,16 @@ def main():
 
     args = parser.parse_args()
 
-    heval_data_source = "openai/openai_humaneval"
+    mxeval_data_source = "AmazonScience/mxeval"
     mbpp_data_source = "JetBrains-Research/mbpp-c"
 
-    humaneval_dataset = datasets.load_dataset(heval_data_source)["test"]
+    mxeval_dataset = datasets.load_dataset(mxeval_data_source, "multi-humaneval", trust_remote_code=True)
+
+    # First, create a list of all the languages in the dataset
+    lang_splits = [split for split in mxeval_dataset.keys()]
+
+    # Concatenate the languages
+    mxeval_dataset = concatenate_datasets([mxeval_dataset[split] for split in lang_splits])
 
     # Replicating Farid's setup
     train_mbpp_dataset = datasets.load_dataset(mbpp_data_source)["test"]
@@ -48,39 +55,44 @@ def main():
 
     instruction = "# A completed Python function. Only the code. No other text. No main function. No tests."
 
-    # def make_humaneval_map_fn(split):
-    #     def process_fn(example, idx):
-    #         problem = example["prompt"]
-    #         solution = "\n".join(example["canonical_solution"])
-    #         data = {
-    #             "data_source": heval_data_source,
-    #             "prompt": [{
-    #                 "role": "user",
-    #                 "content": problem,
-    #             }],
-    #             "ability": "code",
-    #             "reward_model": {
-    #                 "style": "rule",
-    #                 # veRL code expects some ground truth
-    #                 "ground_truth": None
-    #             },
-    #             "extra_info": {
-    #                 'split': split,
-    #                 'index': idx,
-    #                 'problem': problem,
-    #                 'solution': solution,
-    #                 # For evaluation, mxeval needs all the raw columns of the dataset
-    #                 'task_id': example.pop('task_id'),
-    #                 'prompt': example.pop('prompt'),
-    #                 'entry_point': example.pop('entry_point'),
-    #                 'test': example.pop('test'),
-    #                 'description': example.pop('description'),
-    #                 'language': example.pop('language'),
-    #                 'canonical_solution': example.pop('canonical_solution'),
-    #             }
-    #         }
-    #         return data
-    #     return process_fn
+    def make_mxeval_map_fn(split):
+        def process_fn(example, idx):
+            problem = example["prompt"]
+            # Fix the solution parsing to handle both list and string types
+            canonical_solution = example["canonical_solution"]
+            solution = str(canonical_solution)
+            data = {
+                "data_source": mxeval_data_source,
+                "prompt": problem,
+                "ability": "code",
+                "reward_model": {
+                    "style": "rule",
+                    # veRL code expects some ground truth
+                    "ground_truth": None
+                },
+                "extra_info": {
+                    'split': split,
+                    'index': idx,
+                    'problem': problem,
+                    'solution': solution,
+                    # For evaluation, mxeval needs all the raw columns of the dataset
+                    'task_id': str(example['task_id']),
+                    'language': example['language'],
+                    'prompt': example['prompt'],
+                    'description': example['description'],
+                    'test': example['test'],
+                    'entry_point': example['entry_point'],
+                    'canonical_solution': example['canonical_solution'],
+                    # Match schema of mbpp-c
+                    'function_name': None,
+                    'function_signature': None,
+                    'signature_with_docstring_and_imports': None,
+                    'tests': None,
+                    'code_completion': None,
+                }
+            }
+            return data
+        return process_fn
 
     def make_mbpp_map_fn(split):
         def process_fn(example, idx):
@@ -99,25 +111,35 @@ def main():
                     'split': split,
                     'index': idx,
                     # Raw columns from mbpp-c
-                    'task_id': example['task_id'],
+                    'task_id': str(example['task_id']),
                     "function_name": example['function_name'],
                     "function_signature": example['function_signature'],
                     "signature_with_docstring_and_imports": signature_with_docstring_and_imports,
                     "tests": [TEST_TEMPLATE % test for test in example['test_list']],
                     "code_completion": code_completion,
+                    # Match schema of mxeval
+                    'prompt': None,
+                    'description': None,
+                    'test': None,
+                    'entry_point': None,
+                    'canonical_solution': None,
+                    'language': None,
+                    'problem': None,
+                    'solution': None,
                 }
             }
             return data
         return process_fn
 
-    train_mbpp_dataset = train_mbpp_dataset.filter(lambda x: x["is_completion"] or x["is_import_completion"]).map(function=make_mbpp_map_fn('train'), with_indices=True)
-    test_mbpp_dataset = test_mbpp_dataset.filter(lambda x: x["is_completion"] or x["is_import_completion"]).map(function=make_mbpp_map_fn('test'), with_indices=True)
-    # test_humaneval_dataset = test_humaneval_dataset.map(function=make_humaneval_map_fn('test'), with_indices=True)
-    
+    train_mbpp_dataset = train_mbpp_dataset.filter(lambda x: x["is_completion"] or x["is_import_completion"]).map(function=make_mbpp_map_fn('train'), with_indices=True, remove_columns=train_mbpp_dataset.column_names)
+    test_mbpp_dataset = test_mbpp_dataset.filter(lambda x: x["is_completion"] or x["is_import_completion"]).map(function=make_mbpp_map_fn('test'), with_indices=True, remove_columns=test_mbpp_dataset.column_names)
+    mxeval_dataset = mxeval_dataset.map(function=make_mxeval_map_fn('test'), with_indices=True, remove_columns=mxeval_dataset.column_names)
+
     # Concatenate the two datasets after mapping and adding metadata
-    # test_dataset = datasets.concatenate_datasets([test_kexer_dataset, test_humaneval_dataset])
+    test_dataset = datasets.concatenate_datasets([test_mbpp_dataset, mxeval_dataset])
 
     pprint(train_mbpp_dataset[0], width=140)
+    pprint(test_dataset[-1], width=140)
 
     local_dir = args.local_dir
     hdfs_dir = args.hdfs_dir
@@ -125,7 +147,7 @@ def main():
     makedirs(local_dir, exist_ok=True)
 
     train_mbpp_dataset.to_parquet(os.path.join(local_dir, 'train.parquet'))
-    test_mbpp_dataset.to_parquet(os.path.join(local_dir, 'test.parquet'))
+    test_dataset.to_parquet(os.path.join(local_dir, 'test.parquet'))
 
     if hdfs_dir is not None:
         makedirs(hdfs_dir, exist_ok=True)
