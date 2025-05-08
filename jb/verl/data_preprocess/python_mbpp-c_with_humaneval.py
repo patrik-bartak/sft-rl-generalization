@@ -31,6 +31,14 @@ def check(candidate):
     %s
 """
 
+def get_chat_messages(start_of_fn, lang):
+    messages = [
+        {"role": "user", "content": f"You are an expert {lang} programmer. You are given a task to write a program that solves a problem. You are given a description of the problem and start of the function. You need to write a program that solves the problem. Respond only with the solution, no other text. \nHere is the start of the function: \n{start_of_fn}"},
+        {"role": "assistant", "content": start_of_fn},
+    ]
+    return messages
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--local_dir', default='$HOME/data/' + get_file_name(__file__))
@@ -53,8 +61,6 @@ def main():
     train_mbpp_dataset = datasets.load_dataset(mbpp_data_source)["test"]
     test_mbpp_dataset = datasets.load_dataset(mbpp_data_source)["validation"]
 
-    instruction = "# A completed Python function. Only the code. No other text. No main function. No tests."
-
     def make_mxeval_map_fn(split):
         def process_fn(example, idx):
             problem = example["prompt"]
@@ -63,7 +69,7 @@ def main():
             solution = str(canonical_solution)
             data = {
                 "data_source": mxeval_data_source,
-                "prompt": problem,
+                "prompt": get_chat_messages(problem, example['language']),
                 "ability": "code",
                 "reward_model": {
                     "style": "rule",
@@ -100,7 +106,7 @@ def main():
             code_completion = example["code_completion"]
             data = {
                 "data_source": mbpp_data_source,
-                "prompt": instruction + "\n\n" + signature_with_docstring_and_imports,
+                "prompt": get_chat_messages(signature_with_docstring_and_imports, "python"),
                 "ability": "code",
                 "reward_model": {
                     "style": "rule",
@@ -139,7 +145,7 @@ def main():
     test_dataset = datasets.concatenate_datasets([test_mbpp_dataset, mxeval_dataset])
 
     pprint(train_mbpp_dataset[0], width=140)
-    pprint(test_dataset[-1], width=140)
+    pprint(test_dataset[-500], width=140)
 
     local_dir = args.local_dir
     hdfs_dir = args.hdfs_dir

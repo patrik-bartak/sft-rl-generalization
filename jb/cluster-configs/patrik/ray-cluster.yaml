@@ -48,7 +48,7 @@ spec:
       - name: REDACTED_IMAGE_PULL_SECRET
       containers:
       - name: ray-head-verl-patrik
-        image: REDACTED_DOCKER_REGISTRY/verl-mxeval:latest
+        image: REDACTED_DOCKER_REGISTRY/verl-multilingual:latest
         imagePullPolicy: Always
         command: ["/bin/bash", "-c", "--"]
         args:
@@ -77,14 +77,14 @@ spec:
         resources:
           limits:
             nvidia.com/gpu: "4"
-            cpu: "16"
-            memory: "200Gi"
+            cpu: "32"
+            memory: "500Gi"
             ephemeral-storage: "5Gi"
           requests:
             nvidia.com/gpu: "4"
-            memory: "100Gi"
-            cpu: "16"
-            ephemeral-storage: "4Gi"
+            memory: "500Gi"
+            cpu: "32"
+            ephemeral-storage: "5Gi"
       volumes:
         - name: ray-data
           ephemeral:
@@ -130,7 +130,7 @@ spec:
       - name: REDACTED_IMAGE_PULL_SECRET
       containers:
       - name: ray-worker-verl-patrik
-        image: REDACTED_DOCKER_REGISTRY/verl-mxeval:latest
+        image: REDACTED_DOCKER_REGISTRY/verl-multilingual:latest
         imagePullPolicy: Always
         command: ["/bin/bash", "-c", "--"]
         workingDir: /tmp
@@ -153,14 +153,14 @@ spec:
         resources:
           limits:
             nvidia.com/gpu: "4"
-            cpu: "16"
-            memory: "200Gi"
+            cpu: "32"
+            memory: "500Gi"
             ephemeral-storage: "5Gi"
           requests:
             nvidia.com/gpu: "4"
-            memory: "100Gi"
-            cpu: "16"
-            ephemeral-storage: "4Gi"
+            memory: "500Gi"
+            cpu: "32"
+            ephemeral-storage: "5Gi"
       volumes:
         - name: ray-data
           ephemeral:
