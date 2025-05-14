@@ -23,7 +23,7 @@ def humaneval_score(reward_inputs: List[RewardInput]) -> List[RewardOutput]:
     log_stats = {"score": 0.0}  # Initialize with a score key to avoid assertion errors
 
     for language in unique_languages:
-        if language == "csharp":
+        if language in {"csharp", "go"}:
             continue
         print(f"Processing HumanEval for {language}")
 

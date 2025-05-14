@@ -1,4 +1,3 @@
-
 from typing import Dict, List
 
 import requests
@@ -14,7 +13,10 @@ def compute_score_from_python_tests(data_source, solution_str, ground_truth, ext
         if python_code is None:
             return -1.0
     else:
-        python_code = extra_info["signature_with_docstring_and_imports"] + solution_str
+        if "signature_with_docstring_and_imports" in extra_info:
+            python_code = extra_info["signature_with_docstring_and_imports"] + solution_str
+        else:
+            python_code = extra_info["prompt"] + solution_str
     
     # Then check if tests pass
     test_score = compute_test_score(python_code, extra_info)
@@ -58,25 +60,32 @@ def compute_test_score(python_code, extra_info):
             f"check({entry_point})\n"
         )
 
-        response = requests.post('REDACTED_SANDBOX_FUSION_URL/run_code', json={
-            'code': full_code,
-            'language': 'python',
-            'run_timeout': 10,
-            'compile_timeout': 10,
-        })
-
-        response_json = response.json()
-        status = response_json['status']
-        if status.lower() == 'success':
-            test_results.append(1.0)
-        else:
-            stderr = response_json['run_result']['stderr']
-            if 'AssertionError' in stderr:
-                test_results.append(0.0)
-            elif 'SyntaxError' in stderr or 'IndentationError' in stderr:
-                test_results.append(-1.0)
+        try:
+            response = requests.post('REDACTED_SANDBOX_FUSION_URL/run_code', json={
+                'code': full_code,
+                'language': 'python',
+                'run_timeout': 30,
+                'compile_timeout': 30,
+            })
+            
+            response_json = response.json()
+            status = response_json['status']
+            if status.lower() == 'success':
+                test_results.append(1.0)
             else:
-                test_results.append(-1.0)
+                stderr = response_json['run_result']['stderr']
+                if 'AssertionError' in stderr:
+                    test_results.append(0.0)
+                elif 'SyntaxError' in stderr or 'IndentationError' in stderr:
+                    test_results.append(-1.0)
+                else:
+                    test_results.append(-1.0)
+        except (requests.exceptions.RequestException, ConnectionError, TimeoutError) as e:
+            print(f"!!! Network error occurred: {e}")
+            test_results.append(-1.0)  # Mark as error for this test
+        except Exception as e:
+            print(f"!!! Unexpected error processing test result: {e}")
+            test_results.append(-1.0)  # Mark as error for this test
     
     assert len(test_results) > 0, "No test results"
 

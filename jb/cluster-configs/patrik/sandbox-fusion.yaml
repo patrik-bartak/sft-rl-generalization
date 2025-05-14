@@ -15,10 +15,10 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: sandbox-fusion
+  name: sandbox-fusion-1vcpu-2gb
   namespace: REDACTED_NAMESPACE
 spec:
-  replicas: 1  # Single node deployment
+  replicas: 32  # Single node deployment
   selector:
     matchLabels:
       app: sandbox-fusion
@@ -54,8 +54,8 @@ spec:
         - containerPort: 8080
         resources:
           requests:  # Min
-            cpu: "16"  # Requested vCPUs - adjust as needed
-            memory: "20Gi"  # Requested memory - adjust as needed
+            cpu: "1"  # Requested vCPUs - adjust as needed
+            memory: "2Gi"  # Requested memory - adjust as needed
           limits:  # Max
-            cpu: "64"  # Specify number of vCPUs here
-            memory: "100Gi"  # Example memory limit
+            cpu: "1"  # Specify number of vCPUs here
+            memory: "2Gi"  # Example memory limit
