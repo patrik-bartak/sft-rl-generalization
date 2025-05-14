@@ -76,12 +76,12 @@ spec:
               fieldPath: status.podIP
         resources:
           limits:
-            nvidia.com/gpu: "4"
+            nvidia.com/gpu: "8"
             cpu: "32"
             memory: "500Gi"
             ephemeral-storage: "5Gi"
           requests:
-            nvidia.com/gpu: "4"
+            nvidia.com/gpu: "8"
             memory: "500Gi"
             cpu: "32"
             ephemeral-storage: "5Gi"
@@ -154,11 +154,11 @@ spec:
           limits:
             nvidia.com/gpu: "4"
             cpu: "32"
-            memory: "500Gi"
+            memory: "200Gi"
             ephemeral-storage: "5Gi"
           requests:
             nvidia.com/gpu: "4"
-            memory: "500Gi"
+            memory: "200Gi"
             cpu: "32"
             ephemeral-storage: "5Gi"
       volumes:

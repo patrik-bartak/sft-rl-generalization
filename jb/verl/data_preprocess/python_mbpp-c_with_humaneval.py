@@ -54,6 +54,9 @@ def main():
     # First, create a list of all the languages in the dataset
     lang_splits = [split for split in mxeval_dataset.keys()]
 
+    print("Language splits:")
+    pprint(lang_splits)
+
     # Concatenate the languages
     mxeval_dataset = concatenate_datasets([mxeval_dataset[split] for split in lang_splits])
 
@@ -141,11 +144,14 @@ def main():
     test_mbpp_dataset = test_mbpp_dataset.filter(lambda x: x["is_completion"] or x["is_import_completion"]).map(function=make_mbpp_map_fn('test'), with_indices=True, remove_columns=test_mbpp_dataset.column_names)
     mxeval_dataset = mxeval_dataset.map(function=make_mxeval_map_fn('test'), with_indices=True, remove_columns=mxeval_dataset.column_names)
 
+    # Print 5 example prompts
+    for i in range(5):
+        pprint(train_mbpp_dataset[i]["prompt"], width=140)
+        pprint(mxeval_dataset[i]["prompt"], width=140)
+        print("-" * 100)
+
     # Concatenate the two datasets after mapping and adding metadata
     test_dataset = datasets.concatenate_datasets([test_mbpp_dataset, mxeval_dataset])
-
-    pprint(train_mbpp_dataset[0], width=140)
-    pprint(test_dataset[-500], width=140)
 
     local_dir = args.local_dir
     hdfs_dir = args.hdfs_dir

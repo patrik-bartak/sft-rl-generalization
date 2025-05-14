@@ -21,6 +21,7 @@ import torch
 from transformers import PreTrainedTokenizer
 
 from jb.verl.utils.reward_score.humaneval.humaneval_score import humaneval_score
+from jb.verl.utils.reward_score.humaneval.mbxp_score import mbxp_score
 from jb.verl.utils.reward_score.reward_helper_fns import create_reward_inputs
 from verl import DataProto
 from verl.utils.reward_score import _default_compute_score
@@ -168,7 +169,8 @@ class PrimeWithMultiEvalRewardManager:
 
         if len(reward_inputs) > 0:
             # Execute the batched mxeval scoring function
-            scores = humaneval_score(reward_inputs)
+            # scores = humaneval_score(reward_inputs)
+            scores = mbxp_score(reward_inputs)
         else:
             scores = []
         return scores
@@ -197,7 +199,7 @@ class PrimeWithMultiEvalRewardManager:
         # Split data into data that comes from mxeval, and data that comes from other data sources
         # The data from other data sources will be scored using the verify function, and the data from mxeval will be scored using the verify_batch function
         # We can do this using list indexing, so first we have to find the indices of the data that comes from mxeval
-        batch_eval_data_source = "AmazonScience/mxeval"
+        batch_eval_data_source = "JetBrains-Research/mbxp-aligned-val"
         
         batch_eval_indices = [i for i, ds in enumerate(data_sources) if ds == batch_eval_data_source]
         other_indices = [i for i, ds in enumerate(data_sources) if ds != batch_eval_data_source]
