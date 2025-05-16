@@ -18,11 +18,13 @@ Preprocess the MBPP-C dataset with the HumanEval dataset to parquet format
 import argparse
 import os
 from pprint import pprint
+import time
 
 import datasets
 from datasets import concatenate_datasets
 
 from jb.verl.data_preprocess.common import get_file_name
+from jb.verl.data_preprocess.fix_mbxp_prompts import fix_mbxp_cpp_prompt, fix_mbxp_java_prompt, fix_mbxp_perl_prompt, fix_mbxp_php_prompt, fix_mbxp_python_prompt, fix_mbxp_swift_prompt, fix_mbxp_typescript_prompt
 from verl.utils.hdfs_io import copy, makedirs
 
 
@@ -53,6 +55,33 @@ def print_min_max_data_lengths(dataset, model_string):
     print(f"Longest example: {tokenizer.apply_chat_template(longest_example['prompt'], tokenize=False)}")
     print(f"Length of longest example: {len(tokenizer.apply_chat_template(longest_example['prompt']))}")
 
+
+import re
+
+
+def fix_mbxp_prompt(row):
+    """
+    Fix the prompt for the MBXP dataset
+    """
+
+    lang = row['language']
+    if lang == "python":
+        return fix_mbxp_python_prompt(row)
+    elif lang == "php":
+        return fix_mbxp_php_prompt(row)
+    elif lang == "typescript":
+        return fix_mbxp_typescript_prompt(row)
+    elif lang == "perl":
+        return fix_mbxp_perl_prompt(row)
+    elif lang == "swift":
+        return fix_mbxp_swift_prompt(row)
+    elif lang == "cpp":
+        return fix_mbxp_cpp_prompt(row)
+    elif lang == "java":
+        return fix_mbxp_java_prompt(row)
+    else:
+        raise ValueError(f"Language {lang} not supported")
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--local_dir', default='$HOME/data/' + get_file_name(__file__))
@@ -68,7 +97,7 @@ def main():
     # The OOD lang dataset will have the train split of all languages except Python
     # The test split will have all languages
 
-    excluded_langs = {"csharp", "go"}
+    excluded_langs = {"csharp", "go", "scala", "ruby", "kotlin", "javascript", "php"}
 
     mbxp_train_dataset = datasets.load_dataset(mbxp_data_source, trust_remote_code=True)["train"]
     mbxp_test_dataset = datasets.load_dataset(mbxp_data_source, trust_remote_code=True)["test"]
@@ -78,7 +107,7 @@ def main():
     mbxp_test_dataset = mbxp_test_dataset.filter(lambda x: x["language"] not in excluded_langs)
     
     # Temporarily exclude non-python splits
-    py_only = True
+    py_only = False
     if py_only:
         mbxp_train_dataset = mbxp_train_dataset.filter(lambda x: x["language"] == "python")
         mbxp_test_dataset = mbxp_test_dataset.filter(lambda x: x["language"] == "python")
@@ -119,6 +148,7 @@ def main():
                     'description': example['description'],
                     'entry_point': example['entry_point'],
                     'canonical_solution': example['canonical_solution'],
+                    'prompt_fixed': example['prompt_fixed'] if 'prompt_fixed' in example else None,
                 }
             }
             return data
@@ -199,6 +229,10 @@ def main():
     #         }
     #         return data
     #     return process_fn
+
+    mbxp_python_train_dataset = mbxp_python_train_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
+    mbxp_ood_lang_train_dataset = mbxp_ood_lang_train_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
+    mbxp_ood_lang_test_dataset = mbxp_ood_lang_test_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
     
     mbxp_python_train_dataset = mbxp_python_train_dataset.map(function=make_mbxp_map_fn(mbxp_data_source), with_indices=True, remove_columns=mbxp_python_train_dataset.column_names)
     mbxp_ood_lang_train_dataset = mbxp_ood_lang_train_dataset.map(function=make_mbxp_map_fn(mbxp_val_data_source), with_indices=True, remove_columns=mbxp_ood_lang_train_dataset.column_names)
@@ -207,18 +241,34 @@ def main():
     # Concatenate the two datasets after mapping and adding metadata
     train_dataset = mbxp_python_train_dataset
     test_dataset = datasets.concatenate_datasets([mbxp_ood_lang_train_dataset, mbxp_ood_lang_test_dataset])
+    
+    ds = test_dataset
+    
+    langs = set(row['language'] for row in ds['extra_info'])
+    for row in concatenate_datasets([ds.filter(lambda x: x['extra_info']['language'] == lang).select(range(1)) for lang in langs]):
+        print("Lang: ", row['extra_info']['language'])
+        print(row['extra_info']['prompt'])
+        # print(row['prompt'])
+        # input()
+    
+    # for row in test_dataset:
+    #     print("Lang: ", row['extra_info']['language'])
+    #     print(row['extra_info']['prompt'])
+    #     print(row['extra_info']['prompt_fixed'])
+    #     # input()
+    #     time.sleep(0.01)
 
-    pprint(train_dataset[0], width=140)
-    pprint(test_dataset[-500], width=140)
+    # pprint(train_dataset[0], width=140)
+    # pprint(test_dataset[-500], width=140)
 
     local_dir = args.local_dir
     hdfs_dir = args.hdfs_dir
 
     makedirs(local_dir, exist_ok=True)
 
-    model_string = "deepseek-ai/deepseek-coder-1.3b-instruct"
-    print_min_max_data_lengths(train_dataset, model_string)
-    print_min_max_data_lengths(test_dataset, model_string)
+    # model_string = "deepseek-ai/deepseek-coder-1.3b-instruct"
+    # print_min_max_data_lengths(train_dataset, model_string)
+    # print_min_max_data_lengths(test_dataset, model_string)
 
     train_dataset.to_parquet(os.path.join(local_dir, 'train.parquet'))
     test_dataset.to_parquet(os.path.join(local_dir, 'test.parquet'))

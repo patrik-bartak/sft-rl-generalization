@@ -1,3 +1,4 @@
+from pprint import pprint
 from typing import Dict, List
 
 import requests
@@ -22,19 +23,6 @@ def compute_score_from_python_tests(data_source, solution_str, ground_truth, ext
     test_score = compute_test_score(python_code, extra_info)
     return test_score
 
-def compute_compilation_score(python_code):
-    """
-    Check if the provided Python code compiles without syntax errors.
-    Returns:
-        -1.0: If code has syntax errors
-        0.0: If code compiles successfully
-    """
-    try:
-        compile(python_code, '<string>', 'exec')
-        return 0.0  # Code compiles without syntax errors
-    except SyntaxError:
-        return -1.0  # Code has syntax errors
-
 def compute_test_score(python_code, extra_info):
     """
     Check if the provided Python code passes the given test cases.
@@ -44,12 +32,12 @@ def compute_test_score(python_code, extra_info):
     """
     # If no extra_info or tests are provided, just return that it compiles
     if extra_info is None or 'tests' not in extra_info or not extra_info['tests']:
-        return 0.0
+        raise ValueError("No tests provided")
 
     entry_point = extra_info.get('entry_point', "None")
     tests = extra_info.get('tests', [])
     if not tests:
-        return 0.0
+        raise ValueError("No tests provided")
 
     test_results = []
 
@@ -86,7 +74,7 @@ def compute_test_score(python_code, extra_info):
         except Exception as e:
             print(f"!!! Unexpected error processing test result: {e}")
             test_results.append(-1.0)  # Mark as error for this test
-    
+        
     assert len(test_results) > 0, "No test results"
 
     reward = sum(test_results) / len(test_results) if test_results else 0.0
@@ -108,6 +96,7 @@ def compute_test_score(python_code, extra_info):
         "runtime_acc": runtime_acc,
         "test_one_acc": test_one_acc,
         "test_prop_acc": test_prop_acc,
+        # "full_code": full_code,
     }
 
 

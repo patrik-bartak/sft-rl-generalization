@@ -19,6 +19,7 @@ from functools import partial
 from typing import Callable, Optional
 import torch
 from transformers import PreTrainedTokenizer
+import wandb
 
 from jb.verl.utils.reward_score.humaneval.humaneval_score import humaneval_score
 from jb.verl.utils.reward_score.humaneval.mbxp_score import mbxp_score
@@ -233,6 +234,13 @@ class PrimeWithMultiEvalRewardManager:
         
         assert "reward" not in keys_to_log, "Score contains a reward key but should not"
         
+        # keys_to_log.remove("full_code")
+        # for score in scores:
+        #     if isinstance(score, dict):
+        #         if "full_code" in score:
+        #             # print(f"!!! Full code (score={score['score']}): {score['full_code']}")
+        #             del score["full_code"]
+
         for i in range(len(data)):
             score = scores[i]
 
@@ -248,6 +256,8 @@ class PrimeWithMultiEvalRewardManager:
                     # For now, can only compute metrics that are numeric
                     if isinstance(metric_val, (int, float)):
                         reward_extra_info[key].append(metric_val)
+                    # elif isinstance(metric_val, pd.DataFrame):
+                        # wandb.log({f"{key}-step_": wandb.Table(dataframe=metric_val)})
                     else:
                         reward_extra_info[key].append(None)
             else:

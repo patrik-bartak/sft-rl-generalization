@@ -45,6 +45,36 @@ def _compute_response_info(batch: DataProto) -> Dict[str, Any]:
     )
 
 
+# def get_advantage_metrics(valid_adv: torch.Tensor, index: torch.Tensor) -> Dict[str, Any]:
+#     scores = token_level_rewards.sum(dim=-1)
+
+#     id2score = defaultdict(list)
+#     id2mean = {}
+#     id2std = {}
+
+#     # Here, id is the group id, which is the same for all the responses in the same group
+#     # So we can use the group id to compute the mean and std of the groups, which is the advantage
+#     # TODO: !!! here I should compute stats like the proportion of groups that have a nonzero advantage
+
+#     with torch.no_grad():
+#         bsz = scores.shape[0]
+#         for i in range(bsz):
+#             id2score[index[i]].append(scores[i])
+#         for idx in id2score:
+#             if len(id2score[idx]) == 1:
+#                 id2mean[idx] = torch.tensor(0.0)
+#                 id2std[idx] = torch.tensor(1.0)
+#             elif len(id2score[idx]) > 1:
+#                 id2mean[idx] = torch.mean(torch.tensor(id2score[idx]))
+#                 id2std[idx] = torch.std(torch.tensor([id2score[idx]]))
+#             else:
+#                 raise ValueError(f"no score in prompt index: {idx}")
+#         for i in range(bsz):
+#             scores[i] = (scores[i] - id2mean[index[i]]) / (id2std[index[i]] + epsilon)
+#         scores = scores.unsqueeze(-1) * response_mask
+
+
+
 def compute_data_metrics(batch: DataProto, use_critic: bool = True) -> Dict[str, Any]:
     # TODO: add response length
     sequence_score = batch.batch['token_level_scores'].sum(-1)
@@ -72,6 +102,15 @@ def compute_data_metrics(batch: DataProto, use_critic: bool = True) -> Dict[str,
         valid_values = torch.masked_select(values, response_mask)
         return_diff_var = torch.var(valid_returns - valid_values)
         return_var = torch.var(valid_returns)
+    
+    # Advantage tensor shape: torch.Size([27717])
+    # So this means that these tensors are the same size as the global_seqlen
+    print("Advantage tensor shape:", valid_adv.shape)
+    print("Tensor batch keys:", batch.batch.keys())
+    print("Non-tensor batch keys:", batch.non_tensor_batch.keys())
+
+    # index = batch.non_tensor_batch['uid']
+    # advantage_metrics = get_advantage_metrics(valid_adv, index)
 
     metrics = {
         # score
