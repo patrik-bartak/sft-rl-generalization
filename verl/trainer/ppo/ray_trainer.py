@@ -493,8 +493,8 @@ class RayPPOTrainer(object):
         samples.sort(key=lambda x: x[0])  # Sort by input text
 
         # Use fixed random seed for deterministic shuffling
-        rng = np.random.RandomState(42)
-        rng.shuffle(samples)
+        # rng = np.random.RandomState(42)
+        # rng.shuffle(samples)
 
         # Take first N samples after shuffling
         samples = samples[:generations_to_log]

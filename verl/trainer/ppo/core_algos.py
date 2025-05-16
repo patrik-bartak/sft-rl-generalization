@@ -129,6 +129,10 @@ def compute_grpo_outcome_advantage(token_level_rewards: torch.Tensor,
     id2mean = {}
     id2std = {}
 
+    # Here, id is the group id, which is the same for all the responses in the same group
+    # So we can use the group id to compute the mean and std of the groups, which is the advantage
+    # TODO: !!! here I should compute stats like the proportion of groups that have a nonzero advantage
+
     with torch.no_grad():
         bsz = scores.shape[0]
         for i in range(bsz):
