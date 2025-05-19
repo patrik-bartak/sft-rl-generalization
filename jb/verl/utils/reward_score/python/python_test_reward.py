@@ -6,7 +6,9 @@ import requests
 from jb.verl.utils.reward_score.reward_helper_fns import extract_code_block
 
 
-def compute_score_from_python_tests(data_source, solution_str, ground_truth, extra_info=None):
+K8S_DEFAULT_SERVER_URL = "REDACTED_SANDBOX_FUSION_URL"
+
+def compute_score_from_python_tests(data_source, solution_str, ground_truth, extra_info=None, server_url=K8S_DEFAULT_SERVER_URL, verbose=False):
     extract_code = False
 
     if extract_code:
@@ -20,10 +22,10 @@ def compute_score_from_python_tests(data_source, solution_str, ground_truth, ext
             python_code = extra_info["prompt"] + solution_str
     
     # Then check if tests pass
-    test_score = compute_test_score(python_code, extra_info)
+    test_score = compute_test_score(python_code, extra_info, server_url, verbose)
     return test_score
 
-def compute_test_score(python_code, extra_info):
+def compute_test_score(python_code, extra_info, server_url=K8S_DEFAULT_SERVER_URL, verbose=False):
     """
     Check if the provided Python code passes the given test cases.
     Returns:
@@ -49,7 +51,7 @@ def compute_test_score(python_code, extra_info):
         )
 
         try:
-            response = requests.post('REDACTED_SANDBOX_FUSION_URL/run_code', json={
+            response = requests.post(server_url + '/run_code', json={
                 'code': full_code,
                 'language': 'python',
                 'run_timeout': 30,
@@ -63,16 +65,24 @@ def compute_test_score(python_code, extra_info):
             else:
                 stderr = response_json['run_result']['stderr']
                 if 'AssertionError' in stderr:
+                    if verbose:
+                        print(f"!!! Test failed: {stderr}")
                     test_results.append(0.0)
                 elif 'SyntaxError' in stderr or 'IndentationError' in stderr:
+                    if verbose:
+                        print(f"!!! Test failed: {stderr}")
                     test_results.append(-1.0)
                 else:
+                    if verbose:
+                        print(f"!!! Test failed: {stderr}")
                     test_results.append(-1.0)
         except (requests.exceptions.RequestException, ConnectionError, TimeoutError) as e:
-            print(f"!!! Network error occurred: {e}")
+            if verbose:
+                print(f"!!! Network error occurred: {e}")
             test_results.append(-1.0)  # Mark as error for this test
         except Exception as e:
-            print(f"!!! Unexpected error processing test result: {e}")
+            if verbose:
+                print(f"!!! Unexpected error processing test result: {e}")
             test_results.append(-1.0)  # Mark as error for this test
         
     assert len(test_results) > 0, "No test results"
