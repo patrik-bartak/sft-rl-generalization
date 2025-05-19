@@ -277,6 +277,8 @@ def main():
         makedirs(hdfs_dir, exist_ok=True)
 
         copy(src=local_dir, dst=hdfs_dir)
+    
+    return train_dataset, test_dataset
 
 if __name__ == '__main__':
     main()
