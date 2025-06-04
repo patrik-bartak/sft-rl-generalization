@@ -12,7 +12,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     python3 -m verl.trainer.main_ppo \
     --config-name="ppo_trainer_jb" \
     --config-path="../../jb/verl/trainer/config" \
-    trainer.n_gpus_per_node=2 \
+    trainer.n_gpus_per_node=4 \
     trainer.nnodes=1 \
     data.train_files=/home/user/data/python_mbxp/train.parquet \
     data.val_files=/home/user/data/python_mbxp/test.parquet \
@@ -37,7 +37,7 @@ ray job submit --address="http://127.0.0.1:8266" \
     trainer.log_val_generations=10000 \
     trainer.logger=['wandb'] \
     trainer.project_name=rl_verl \
-    trainer.experiment_name=python_mbxp_instruct_grpo_4 \
+    trainer.experiment_name=python_mbxp_instruct_grpo_1.3b \
     trainer.val_before_train=True \
     trainer.use_custom_eval=True \
     trainer.default_hdfs_dir=null \
