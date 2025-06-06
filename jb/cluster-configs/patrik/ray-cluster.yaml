@@ -106,7 +106,7 @@ metadata:
   name: ray-worker-verl-patrik
   namespace: ml4se
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: ray-worker-verl-patrik
