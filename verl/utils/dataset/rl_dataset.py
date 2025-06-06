@@ -159,8 +159,7 @@ class RLHFDataset(Dataset):
 
         chat = row_dict.pop(self.prompt_key)
 
-        # TODO: Add this to the config
-        complete_final_message = True
+        complete_final_message = self.config.get("complete_final_message", True)
         prompt_with_chat_template = self.tokenizer.apply_chat_template(
             chat, 
             tokenize=False,
