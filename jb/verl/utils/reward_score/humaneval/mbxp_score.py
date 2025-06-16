@@ -22,6 +22,8 @@ def mbxp_score(reward_inputs: List[RewardInput]) -> List[RewardOutput]:
     assert unique_splits == {"train", "test"}
 
     log_stats = {"score": 0.0}  # Initialize with a score key to avoid assertion errors
+
+    print(f"WARNING: Only scoring for languages unique_languages={unique_languages}")
     
     for split in unique_splits:
         for language in unique_languages:
@@ -34,7 +36,7 @@ def mbxp_score(reward_inputs: List[RewardInput]) -> List[RewardOutput]:
                 if input_data.extra_info['language'] == language and input_data.extra_info['split'] == split
             ]
 
-            assert len(split_lang_reward_inputs) in [414, 415], f"Expected 414 or 415 reward inputs for {language=} {split=}, got {len(split_lang_reward_inputs)}"
+            # assert len(split_lang_reward_inputs) in [414, 415], f"Expected 414 or 415 reward inputs for {language=} {split=}, got {len(split_lang_reward_inputs)}"
 
             completion_outputs_for_mxeval_library = []
             for input_data in split_lang_reward_inputs:
@@ -66,7 +68,8 @@ def mbxp_score(reward_inputs: List[RewardInput]) -> List[RewardOutput]:
             # Compute the mxeval evaluation on the code blocks
             pass_at_k = mxeval.evaluation.evaluate_functional_correctness(
                 output_file,
-                k=[1, 5],
+                # Powers of 2 from 1 to 256
+                k=[2**i for i in range(8)],
                 n_workers=16,
                 timeout=60,
                 problem_file=problem_dict,
@@ -74,10 +77,10 @@ def mbxp_score(reward_inputs: List[RewardInput]) -> List[RewardOutput]:
 
             # Parse the result strings in the file to get aggregate and individual pass rates
             ep = ExecutionParser()
-            aggregate_pass_rates_dict, task_to_individual_pass_rates_dict = ep.parse_execution_results(output_file)
+            aggregate_pass_rates_dict, _ = ep.parse_execution_results(output_file)
             # Add the individual pass rates from the task_to_individual_pass_rates_dict dict to the wandb rows
-            for comp_out_row in completion_outputs_for_mxeval_library:
-                comp_out_row.update(task_to_individual_pass_rates_dict[comp_out_row["task_id"]])
+            # for comp_out_row in completion_outputs_for_mxeval_library:
+                # comp_out_row.update(task_to_individual_pass_rates_dict[comp_out_row["task_id"]])
 
             # rows_to_log is a list of dicts here, with fields "task_id", "prompt", "generated", "pass",
             # "test_fail", "compilation_error", "runtime_error", "out_of_time", and maybe more
@@ -85,7 +88,7 @@ def mbxp_score(reward_inputs: List[RewardInput]) -> List[RewardOutput]:
                 **add_prefix_to_dict(pass_at_k, f"mbxp_{split}_{language}_"),
                 **add_prefix_to_dict(aggregate_pass_rates_dict, f"mbxp_{split}_{language}_"),
                 # **kl_strings_log,
-                f"mbxp_{split}_{language}_generations": pd.DataFrame(data=completion_outputs_for_mxeval_library),
+                # f"mbxp_{split}_{language}_generations": pd.DataFrame(data=completion_outputs_for_mxeval_library),
             }
             log_stats.update(new_stats)
         

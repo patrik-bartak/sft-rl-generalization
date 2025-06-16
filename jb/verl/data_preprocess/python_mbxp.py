@@ -82,12 +82,68 @@ def fix_mbxp_prompt(row):
     else:
         raise ValueError(f"Language {lang} not supported")
 
+def filter_to_val100(test_sampling_dataset):
+    """
+    Filter dataset to include 100 train samples and 100 test samples per language.
+    
+    Args:
+        test_sampling_dataset: Hugging Face Dataset with 'extra_info' containing 'split' and 'language'
+    
+    Returns:
+        Filtered Hugging Face Dataset
+    """
+    # Get unique languages from all samples
+    unique_languages = set(item["language"] for item in test_sampling_dataset["extra_info"])
+    
+    # Collect samples (100 per split per language)
+    samples_list = []
+    for lang in unique_languages:
+        # Get train samples for this language
+        lang_train_samples = test_sampling_dataset.filter(
+            lambda x: x["extra_info"]["language"] == lang and x["extra_info"]["split"] == "train"
+        )
+        # Take first 100 samples or all if less than 100
+        n_train = min(100, len(lang_train_samples))
+        if n_train > 0:
+            train_samples_to_add = lang_train_samples.select(range(n_train))
+            samples_list.append(train_samples_to_add)
+        
+        # Get test samples for this language
+        lang_test_samples = test_sampling_dataset.filter(
+            lambda x: x["extra_info"]["language"] == lang and x["extra_info"]["split"] == "test"
+        )
+        # Take first 100 samples or all if less than 100
+        n_test = min(100, len(lang_test_samples))
+        if n_test > 0:
+            test_samples_to_add = lang_test_samples.select(range(n_test))
+            samples_list.append(test_samples_to_add)
+    
+    # Concatenate all datasets
+    # Filter out empty datasets
+    datasets_to_combine = [ds for ds in samples_list if len(ds) > 0]
+    
+    if datasets_to_combine:
+        filtered_dataset = concatenate_datasets(datasets_to_combine)
+    else:
+        # Create empty dataset with same structure
+        filtered_dataset = test_sampling_dataset.select([])
+    
+    print(f"Filtered dataset size: {len(filtered_dataset)}")
+    print(f"Number of languages: {len(unique_languages)}")
+    print(f"Expected size: {len(unique_languages) * 200} (100 train + 100 test per language)")
+    return filtered_dataset
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--local_dir', default='$HOME/data/' + get_file_name(__file__))
     parser.add_argument('--hdfs_dir', default=None)
+    parser.add_argument('--instruct_prompt', action='store_true')
+    parser.add_argument('--py_only', action='store_true')
 
     args = parser.parse_args()
+
+    instruct_prompt = args.instruct_prompt
 
     mbxp_data_source = "JetBrains-Research/mbxp-aligned"
     mbxp_val_data_source = "JetBrains-Research/mbxp-aligned-val"
@@ -99,16 +155,15 @@ def main():
 
     excluded_langs = {"csharp", "go", "scala", "ruby", "kotlin", "javascript", "php"}
 
-    mbxp_train_dataset = datasets.load_dataset(mbxp_data_source, trust_remote_code=True)["train"]
-    mbxp_test_dataset = datasets.load_dataset(mbxp_data_source, trust_remote_code=True)["test"]
+    mbxp_train_dataset = datasets.load_dataset(mbxp_data_source, trust_remote_code=True, token=os.getenv("HF_TOKEN"))["train"]
+    mbxp_test_dataset = datasets.load_dataset(mbxp_data_source, trust_remote_code=True, token=os.getenv("HF_TOKEN"))["test"]
 
     # Exclude the excluded languages
     mbxp_train_dataset = mbxp_train_dataset.filter(lambda x: x["language"] not in excluded_langs)
     mbxp_test_dataset = mbxp_test_dataset.filter(lambda x: x["language"] not in excluded_langs)
     
     # Temporarily exclude non-python splits
-    py_only = False
-    if py_only:
+    if args.py_only:
         mbxp_train_dataset = mbxp_train_dataset.filter(lambda x: x["language"] == "python")
         mbxp_test_dataset = mbxp_test_dataset.filter(lambda x: x["language"] == "python")
 
@@ -128,7 +183,7 @@ def main():
         def process_fn(example, idx):
             data = {
                 "data_source": data_source,
-                "prompt": get_chat_messages(example["prompt"], example["language"]),
+                "prompt": get_chat_messages(example["prompt"], example["language"]) if instruct_prompt else example["prompt"],
                 "ability": "code",
                 "reward_model": {
                     "style": "rule",
@@ -241,6 +296,8 @@ def main():
     # Concatenate the two datasets after mapping and adding metadata
     train_dataset = mbxp_python_train_dataset
     test_dataset = datasets.concatenate_datasets([mbxp_ood_lang_train_dataset, mbxp_ood_lang_test_dataset])
+
+    test_dataset = filter_to_val100(test_dataset)
     
     ds = test_dataset
     
