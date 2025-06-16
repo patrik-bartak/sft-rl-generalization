@@ -39,9 +39,9 @@ class ExecutionParser:
 
         # Make dict with task_id as key for easy handling
         results = results.set_index("task_id")
-        dict_by_task_id = results.to_dict(orient="index")
+        # dict_by_task_id = results.to_dict(orient="index")
 
-        return aggregate_rates_dict, dict_by_task_id
+        return aggregate_rates_dict, {}
 
     @staticmethod
     def timestamp(short=False) -> str:

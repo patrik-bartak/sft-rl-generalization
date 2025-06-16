@@ -306,6 +306,7 @@ class DataParallelPPOActor(BasePPOActor):
                         clip_ratio_c=clip_ratio_c)
                     # compute entropy loss from entropy
                     entropy_loss = agg_loss(loss_mat=entropy, loss_mask=response_mask, loss_agg_mode=loss_agg_mode)
+                    entropy_var = agg_loss(loss_mat=entropy, loss_mask=response_mask, loss_agg_mode="token-var")
 
                     # compute policy loss
                     policy_loss = pg_loss - entropy_loss * entropy_coeff
@@ -333,6 +334,7 @@ class DataParallelPPOActor(BasePPOActor):
 
                     data = {
                         'actor/entropy': entropy_loss.detach().item(),
+                        'actor/entropy_var': entropy_var.detach().item(),
                         'actor/pg_loss': pg_loss.detach().item(),
                         'actor/pg_clipfrac': pg_clipfrac.detach().item(),
                         'actor/ppo_kl': ppo_kl.detach().item(),
