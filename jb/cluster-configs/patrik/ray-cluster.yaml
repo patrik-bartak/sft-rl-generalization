@@ -76,13 +76,13 @@ spec:
               fieldPath: status.podIP
         resources:
           limits:
-            nvidia.com/gpu: "4"
+            nvidia.com/gpu: "8"
             cpu: "32"
-            memory: "400Gi"
+            memory: "800Gi"
             ephemeral-storage: "5Gi"
           requests:
-            nvidia.com/gpu: "4"
-            memory: "400Gi"
+            nvidia.com/gpu: "8"
+            memory: "800Gi"
             cpu: "32"
             ephemeral-storage: "5Gi"
       volumes:
@@ -106,7 +106,7 @@ metadata:
   name: ray-worker-verl-patrik
   namespace: REDACTED_NAMESPACE
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: ray-worker-verl-patrik

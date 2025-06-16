@@ -18,7 +18,7 @@ metadata:
   name: sandbox-fusion-1vcpu-2gb
   namespace: REDACTED_NAMESPACE
 spec:
-  replicas: 32  # Single node deployment
+  replicas: 16  # Single node deployment
   selector:
     matchLabels:
       app: sandbox-fusion
