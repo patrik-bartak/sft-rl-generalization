@@ -122,6 +122,8 @@ def compute_grpo_outcome_advantage(token_level_rewards: torch.Tensor,
             shape: (bs, response_length)
         Returns: `(torch.Tensor)`
             shape: (bs, response_length)
+        zero_advantage_proportion: `(float)`
+            proportion of advantage scores that are effectively zero (within epsilon)
     """
     scores = token_level_rewards.sum(dim=-1)
 
@@ -148,9 +150,14 @@ def compute_grpo_outcome_advantage(token_level_rewards: torch.Tensor,
                 raise ValueError(f"no score in prompt index: {idx}")
         for i in range(bsz):
             scores[i] = (scores[i] - id2mean[index[i]]) / (id2std[index[i]] + epsilon)
+        
+        # Compute proportion of zero advantage scores
+        zero_advantage_mask = torch.abs(scores) < epsilon
+        zero_advantage_proportion = zero_advantage_mask.float().mean().item()
+        
         scores = scores.unsqueeze(-1) * response_mask
 
-    return scores, scores
+    return scores, scores, zero_advantage_proportion
 
 
 def compute_reinforce_plus_plus_baseline_outcome_advantage(token_level_rewards: torch.Tensor,
@@ -318,7 +325,7 @@ def agg_loss(loss_mat: torch.Tensor, loss_mask: torch.Tensor, loss_agg_mode: str
             shape: (bs, response_length)
         loss_mask: `(torch.Tensor)`
             shape: (bs, response_length)
-        loss_agg_mode: (str) choices: "token-mean" / "seq-mean-token-sum" / "seq-mean-token-mean"
+        loss_agg_mode: (str) choices: "token-mean" / "token-var" / "seq-mean-token-sum" / "seq-mean-token-mean"
             "token-mean" is the default behavior
     Returns:
         loss: `a scalar torch.Tensor`
@@ -326,6 +333,8 @@ def agg_loss(loss_mat: torch.Tensor, loss_mask: torch.Tensor, loss_agg_mode: str
     """
     if loss_agg_mode == "token-mean":
         loss = verl_F.masked_mean(loss_mat, loss_mask)
+    elif loss_agg_mode == "token-var":
+        loss = verl_F.masked_var(loss_mat, loss_mask)
     elif loss_agg_mode == "seq-mean-token-sum":
         seq_losses = torch.sum(loss_mat * loss_mask, dim=-1)  # token-sum
         loss = torch.mean(seq_losses)  # seq-mean
