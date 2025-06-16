@@ -191,12 +191,13 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_re
         data.batch['advantages'] = advantages
         data.batch['returns'] = returns
     elif adv_estimator == AdvantageEstimator.GRPO:
-        advantages, returns = core_algos.compute_grpo_outcome_advantage(
+        advantages, returns, zero_advantage_proportion = core_algos.compute_grpo_outcome_advantage(
             token_level_rewards=data.batch['token_level_rewards'],
             response_mask=data.batch['response_mask'],
             index=data.non_tensor_batch['uid'])
         data.batch['advantages'] = advantages
         data.batch['returns'] = returns
+        data.meta_info['zero_advantage_proportion'] = zero_advantage_proportion
     elif adv_estimator == AdvantageEstimator.REINFORCE_PLUS_PLUS_BASELINE:
         advantages, returns = core_algos.compute_reinforce_plus_plus_baseline_outcome_advantage(
             token_level_rewards=data.batch['token_level_rewards'],
@@ -275,6 +276,8 @@ class RayPPOTrainer(object):
         self.use_rm = Role.RewardModel in role_worker_mapping
         self.ray_worker_group_cls = ray_worker_group_cls
         self.validation_generations_logger = ValidationGenerationsLogger()
+        self.tokens_so_far = 0
+        self.response_tokens_so_far = 0
 
         # define in-reward KL control
         # kl loss control currently not suppoorted
@@ -885,6 +888,7 @@ class RayPPOTrainer(object):
 
                     # compute global_valid tokens
                     batch.meta_info['global_token_num'] = torch.sum(batch.batch['attention_mask'], dim=-1).tolist()
+                    batch.meta_info['response_token_num'] = torch.sum(batch.batch['response_mask'], dim=-1).tolist()
 
                     # recompute old_log_probs
                     with _timer('old_log_prob', timing_raw):
@@ -973,7 +977,10 @@ class RayPPOTrainer(object):
                             self.global_steps % self.config.trainer.save_freq == 0):
                         with _timer('save_checkpoint', timing_raw):
                             self._save_checkpoint()
-
+                
+                metrics.update({
+                    'actor/zero_advantage_proportion': batch.meta_info['zero_advantage_proportion'],
+                })
                 # training metrics
                 metrics.update({
                     'training/global_step': self.global_steps,
@@ -986,7 +993,9 @@ class RayPPOTrainer(object):
                 metrics.update(compute_timing_metrics(batch=batch, timing_raw=timing_raw))
                 # TODO: implement actual tflpo and theoretical tflpo
                 n_gpus = self.resource_pool_manager.get_n_gpus()
-                metrics.update(compute_throughout_metrics(batch=batch, timing_raw=timing_raw, n_gpus=n_gpus))
+                metrics.update(compute_throughout_metrics(batch=batch, timing_raw=timing_raw, n_gpus=n_gpus, tokens_so_far=self.tokens_so_far, response_tokens_so_far=self.response_tokens_so_far))
+                self.tokens_so_far += metrics['perf/total_num_tokens']
+                self.response_tokens_so_far += metrics['perf/response_num_tokens']
 
                 # TODO: make a canonical logger that supports various backend
                 logger.log(data=metrics, step=self.global_steps)
