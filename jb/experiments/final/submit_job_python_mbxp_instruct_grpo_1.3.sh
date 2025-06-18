@@ -4,7 +4,7 @@
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
     -- \
-    python3 jb/verl/data_preprocess/python_mbxp.py --local_dir /home/user/data/python_mbxp --instruct_prompt
+    python3 jb/verl/data_preprocess/python_mbxp.py --local_dir /home/user/data/python_mbxp --instruct_prompt --py_only
 
 # !!!
 # Add --instruct_prompt to the command above to use the instruct prompt
@@ -44,6 +44,6 @@ ray job submit --address="http://127.0.0.1:8266" \
     trainer.val_before_train=True \
     trainer.use_custom_eval=True \
     trainer.default_hdfs_dir=null \
-    trainer.save_freq=4000 \
-    trainer.test_freq=4000 \
+    trainer.save_freq=0 \
+    trainer.test_freq=40 \
     trainer.total_epochs=32 2>&1 | tee verl_demo.log
