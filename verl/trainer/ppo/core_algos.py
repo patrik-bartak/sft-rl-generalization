@@ -301,6 +301,9 @@ def compute_reinforce_outcome_advantage(token_level_rewards: torch.Tensor, respo
     """
 
     with torch.no_grad():
+        # Clamp negative rewards to zero
+        token_level_rewards = torch.clamp(token_level_rewards, min=0.0)
+        
         returns = torch.zeros_like(token_level_rewards)
         running_return = 0
 
