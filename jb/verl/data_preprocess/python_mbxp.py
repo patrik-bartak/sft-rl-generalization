@@ -134,17 +134,20 @@ def filter_to_val100(test_sampling_dataset):
     return filtered_dataset
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--local_dir', default='$HOME/data/' + get_file_name(__file__))
-    parser.add_argument('--hdfs_dir', default=None)
-    parser.add_argument('--instruct_prompt', action='store_true')
-    parser.add_argument('--py_only', action='store_true')
-
-    args = parser.parse_args()
-
-    instruct_prompt = args.instruct_prompt
-
+def process_mbxp_data(instruct_prompt=True, py_only=False, save_parquet=False, local_dir=None, hdfs_dir=None):
+    """
+    Process MBXP data and return datasets directly.
+    
+    Args:
+        instruct_prompt: Whether to use instruction prompts
+        py_only: Whether to filter to Python only
+        save_parquet: Whether to save parquet files (for backward compatibility)
+        local_dir: Directory to save parquet files if save_parquet=True
+        hdfs_dir: HDFS directory to save parquet files if save_parquet=True
+    
+    Returns:
+        tuple: (train_dataset, test_dataset)
+    """
     mbxp_data_source = "JetBrains-Research/mbxp-aligned"
     mbxp_val_data_source = "JetBrains-Research/mbxp-aligned-val"
 
@@ -163,7 +166,7 @@ def main():
     mbxp_test_dataset = mbxp_test_dataset.filter(lambda x: x["language"] not in excluded_langs)
     
     # Temporarily exclude non-python splits
-    if args.py_only:
+    if py_only:
         mbxp_train_dataset = mbxp_train_dataset.filter(lambda x: x["language"] == "python")
         mbxp_test_dataset = mbxp_test_dataset.filter(lambda x: x["language"] == "python")
 
@@ -209,82 +212,6 @@ def main():
             return data
         return process_fn
 
-    # def make_mxeval_map_fn(split):
-    #     def process_fn(example, idx):
-    #         problem = example["prompt"]
-    #         # Fix the solution parsing to handle both list and string types
-    #         canonical_solution = example["canonical_solution"]
-    #         solution = str(canonical_solution)
-    #         data = {
-    #             "data_source": mbxp_data_source,
-    #             "prompt": get_chat_messages(problem, example['language']),
-    #             "ability": "code",
-    #             "reward_model": {
-    #                 "style": "rule",
-    #                 # veRL code expects some ground truth
-    #                 "ground_truth": None
-    #             },
-    #             "extra_info": {
-    #                 'split': split,
-    #                 'index': idx,
-    #                 'problem': problem,
-    #                 'solution': solution,
-    #                 # For evaluation, mxeval needs all the raw columns of the dataset
-    #                 'task_id': str(example['task_id']),
-    #                 'language': example['language'],
-    #                 'prompt': example['prompt'],
-    #                 'description': example['description'],
-    #                 'test': example['test'],
-    #                 'entry_point': example['entry_point'],
-    #                 'canonical_solution': example['canonical_solution'],
-    #                 # Match schema of mbpp-c
-    #                 'function_name': None,
-    #                 'function_signature': None,
-    #                 'signature_with_docstring_and_imports': None,
-    #                 'tests': None,
-    #                 'code_completion': None,
-    #             }
-    #         }
-    #         return data
-    #     return process_fn
-
-    # def make_mbpp_map_fn(split):
-    #     def process_fn(example, idx):
-    #         signature_with_docstring_and_imports = example["signature_with_docstring_and_imports"]
-    #         code_completion = example["code_completion"]
-    #         data = {
-    #             "data_source": mbpp_data_source,
-    #             "prompt": get_chat_messages(signature_with_docstring_and_imports, "python"),
-    #             "ability": "code",
-    #             "reward_model": {
-    #                 "style": "rule",
-    #                 # veRL code expects some ground truth
-    #                 "ground_truth": signature_with_docstring_and_imports + "\n" + code_completion if code_completion else None
-    #             },
-    #             "extra_info": {
-    #                 'split': split,
-    #                 'index': idx,
-    #                 # Raw columns from mbpp-c
-    #                 'task_id': str(example['task_id']),
-    #                 "function_name": example['function_name'],
-    #                 "function_signature": example['function_signature'],
-    #                 "signature_with_docstring_and_imports": signature_with_docstring_and_imports,
-    #                 "tests": [TEST_TEMPLATE % test for test in example['test_list']],
-    #                 "code_completion": code_completion,
-    #                 # Match schema of mxeval
-    #                 'prompt': None,
-    #                 'description': None,
-    #                 'test': None,
-    #                 'entry_point': None,
-    #                 'canonical_solution': None,
-    #                 'language': None,
-    #                 'problem': None,
-    #                 'solution': None,
-    #             }
-    #         }
-    #         return data
-    #     return process_fn
-
     mbxp_python_train_dataset = mbxp_python_train_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
     mbxp_ood_lang_train_dataset = mbxp_ood_lang_train_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
     mbxp_ood_lang_test_dataset = mbxp_ood_lang_test_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
@@ -318,22 +245,47 @@ def main():
     # pprint(train_dataset[0], width=140)
     # pprint(test_dataset[-500], width=140)
 
-    local_dir = args.local_dir
-    hdfs_dir = args.hdfs_dir
+    # Save parquet files if requested (for backward compatibility)
+    if save_parquet:
+        if local_dir is None:
+            local_dir = '$HOME/data/' + get_file_name(__file__)
+        
+        makedirs(local_dir, exist_ok=True)
 
-    makedirs(local_dir, exist_ok=True)
+        # model_string = "deepseek-ai/deepseek-coder-1.3b-instruct"
+        # print_min_max_data_lengths(train_dataset, model_string)
+        # print_min_max_data_lengths(test_dataset, model_string)
 
-    # model_string = "deepseek-ai/deepseek-coder-1.3b-instruct"
-    # print_min_max_data_lengths(train_dataset, model_string)
-    # print_min_max_data_lengths(test_dataset, model_string)
+        train_dataset.to_parquet(os.path.join(local_dir, 'train.parquet'))
+        test_dataset.to_parquet(os.path.join(local_dir, 'test.parquet'))
 
-    train_dataset.to_parquet(os.path.join(local_dir, 'train.parquet'))
-    test_dataset.to_parquet(os.path.join(local_dir, 'test.parquet'))
+        if hdfs_dir is not None:
+            makedirs(hdfs_dir, exist_ok=True)
+            copy(src=local_dir, dst=hdfs_dir)
+    
+    return train_dataset, test_dataset
 
-    if hdfs_dir is not None:
-        makedirs(hdfs_dir, exist_ok=True)
 
-        copy(src=local_dir, dst=hdfs_dir)
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--local_dir', default='$HOME/data/' + get_file_name(__file__))
+    parser.add_argument('--hdfs_dir', default=None)
+    parser.add_argument('--instruct_prompt', action='store_true')
+    parser.add_argument('--py_only', action='store_true')
+    parser.add_argument('--no_save', action='store_true', help='Do not save parquet files, just return datasets')
+
+    args = parser.parse_args()
+
+    instruct_prompt = args.instruct_prompt
+    save_parquet = not args.no_save
+
+    train_dataset, test_dataset = process_mbxp_data(
+        instruct_prompt=instruct_prompt,
+        py_only=args.py_only,
+        save_parquet=save_parquet,
+        local_dir=args.local_dir,
+        hdfs_dir=args.hdfs_dir
+    )
     
     return train_dataset, test_dataset
 
