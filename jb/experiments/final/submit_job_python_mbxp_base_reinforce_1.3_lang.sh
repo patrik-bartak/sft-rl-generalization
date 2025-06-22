@@ -4,21 +4,15 @@
 ray job submit --address="http://127.0.0.1:8266" \
     --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
     -- \
-    python3 jb/verl/data_preprocess/python_mbxp.py --local_dir /home/user/data/python_mbxp
-
-# !!!
-# Add --instruct_prompt to the command above to use the instruct prompt
-
-ray job submit --address="http://127.0.0.1:8266" \
-    --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
-    -- \
     python3 -m verl.trainer.main_ppo \
     --config-name="ppo_trainer_jb" \
     --config-path="../../jb/verl/trainer/config" \
     trainer.n_gpus_per_node=8 \
     trainer.nnodes=1 \
-    data.train_files=/home/user/data/python_mbxp/train.parquet \
-    data.val_files=/home/user/data/python_mbxp/test.parquet \
+    +trainer.wait_for_resources=true \
+    +data.preprocessing_script=jb/verl/data_preprocess/python_mbxp.py \
+    +data.preprocessing_args.instruct_prompt=false \
+    +data.preprocessing_args.py_only=false \
     data.train_batch_size=64 \
     data.max_prompt_length=2200 \
     data.max_response_length=2000 \
