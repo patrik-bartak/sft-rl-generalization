@@ -19,6 +19,7 @@ This trainer supports model-agonistic model initialization with huggingface
 import os
 import uuid
 import warnings
+import random
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
@@ -74,6 +75,7 @@ class AdvantageEstimator(str, Enum):
     REMAX = 'remax'
     RLOO = 'rloo'
     REINFORCE = 'reinforce'
+    ONLINE_RSFT = 'online_rsft'
 
 
 @dataclass
@@ -86,7 +88,18 @@ class ResourcePoolManager:
     mapping: dict[Role, str]
     resource_pool_dict: dict[str, RayResourcePool] = field(default_factory=dict)
 
-    def create_resource_pool(self):
+    def create_resource_pool(self, wait_for_resources: bool = True, max_wait_time: int = 172800, check_interval: int = None):
+        """Create resource pools, optionally waiting for resources to become available.
+        
+        Args:
+            wait_for_resources: If True, wait for resources instead of failing immediately
+            max_wait_time: Maximum time to wait for resources (seconds, default: 48 hours)
+            check_interval: Interval between resource checks (seconds, default: random 3-5 minutes)
+        """
+        # Set random check interval between 3-5 minutes if not provided
+        if check_interval is None:
+            check_interval = random.randint(180, 300)  # 3-5 minutes in seconds
+            
         for resource_pool_name, process_on_nodes in self.resource_pool_spec.items():
             # max_colocate_count means the number of WorkerGroups (i.e. processes) in each RayResourcePool
             # For FSDP backend, we recommend using max_colocate_count=1 that merge all WorkerGroups into one.
@@ -97,7 +110,13 @@ class ResourcePoolManager:
                                             name_prefix=resource_pool_name)
             self.resource_pool_dict[resource_pool_name] = resource_pool
 
-        self._check_resource_available()
+        if wait_for_resources:
+            # Wait for resources instead of checking immediately
+            if not self._wait_for_resources(max_wait_time, check_interval):
+                raise ValueError(f"Could not acquire required resources after waiting {max_wait_time} seconds")
+        else:
+            # Original behavior - check immediately and fail if not available
+            self._check_resource_available()
 
     def get_resource_pool(self, role: Role) -> RayResourcePool:
         """Get the resource pool of the worker_cls"""
@@ -133,6 +152,94 @@ class ResourcePoolManager:
                 raise ValueError(
                     f"Resource pool {resource_pool_name}: {num_gpus}*{num_nodes} cannot be satisfied in this ray cluster"
                 )
+
+    def _wait_for_resources(self, max_wait_time: int = 172800, check_interval: int = None):
+        """Wait for required resources to become available in the Ray cluster.
+        
+        Args:
+            max_wait_time: Maximum time to wait in seconds (default: 48 hours)
+            check_interval: Interval between resource checks in seconds (default: random 3-5 minutes)
+        """
+        import time
+        from datetime import datetime, timedelta
+        
+        # Set random check interval between 3-5 minutes if not provided
+        if check_interval is None:
+            check_interval = random.randint(180, 300)  # 3-5 minutes in seconds
+        
+        def format_duration(seconds):
+            """Convert seconds to HH:mm:ss format"""
+            return str(timedelta(seconds=int(seconds)))
+        
+        print(f"Waiting for required resources to become available...")
+        print(f"Required GPUs: {self.get_n_gpus()}")
+        print(f"Max wait time: {format_duration(max_wait_time)} ({max_wait_time} seconds)")
+        print(f"Check interval: {format_duration(check_interval)} ({check_interval} seconds)")
+        
+        start_time = time.time()
+        attempt = 0
+        
+        while time.time() - start_time < max_wait_time:
+            attempt += 1
+            current_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            
+            try:
+                # Check if resources are available
+                node_available_resources = ray.state.available_resources_per_node()
+                node_available_gpus = {node: node_info.get('GPU', 0) for node, node_info in node_available_resources.items()}
+                
+                total_available_gpus = sum(node_available_gpus.values())
+                total_required_gpus = self.get_n_gpus()
+                
+                print(f"[{current_time}] Attempt {attempt}: Available GPUs: {total_available_gpus}, Required: {total_required_gpus}")
+                
+                if total_available_gpus >= total_required_gpus:
+                    # Check if each resource pool can be satisfied
+                    resources_satisfied = True
+                    temp_node_gpus = node_available_gpus.copy()
+                    
+                    for resource_pool_name, process_on_nodes in self.resource_pool_spec.items():
+                        num_gpus, num_nodes = process_on_nodes[0], len(process_on_nodes)
+                        nodes_needed = num_nodes
+                        
+                        # Check if we can allocate this resource pool
+                        for node, available_gpus in temp_node_gpus.items():
+                            if available_gpus >= num_gpus:
+                                temp_node_gpus[node] -= num_gpus
+                                nodes_needed -= 1
+                                if nodes_needed == 0:
+                                    break
+                        
+                        if nodes_needed > 0:
+                            resources_satisfied = False
+                            print(f"  Resource pool '{resource_pool_name}' cannot be satisfied: need {num_gpus}*{num_nodes} GPUs")
+                            break
+                    
+                    if resources_satisfied:
+                        print(f"✓ All required resources are now available!")
+                        return True
+                
+                # Resources not available yet, wait and retry
+                elapsed = time.time() - start_time
+                remaining = max_wait_time - elapsed
+                
+                if remaining > check_interval:
+                    print(f"  Resources not available. Waiting {format_duration(check_interval)}... (elapsed: {format_duration(elapsed)}, remaining: {format_duration(remaining)})")
+                    time.sleep(check_interval)
+                else:
+                    print(f"  Time limit reached. Giving up.")
+                    break
+                    
+            except Exception as e:
+                print(f"  Error checking resources: {e}")
+                if time.time() - start_time < max_wait_time - check_interval:
+                    time.sleep(check_interval)
+                else:
+                    break
+        
+        # If we get here, we couldn't get the resources
+        print(f"❌ Failed to acquire required resources after {format_duration(max_wait_time)}")
+        return False
 
 
 import torch
@@ -202,6 +309,13 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_re
         data.meta_info['zero_advantage_proportion'] = zero_advantage_proportion
     elif adv_estimator == AdvantageEstimator.REINFORCE:
         advantages, returns = core_algos.compute_reinforce_outcome_advantage(
+            token_level_rewards=data.batch['token_level_rewards'],
+            response_mask=data.batch['response_mask'],
+            gamma=gamma)
+        data.batch['advantages'] = advantages
+        data.batch['returns'] = returns
+    elif adv_estimator == AdvantageEstimator.ONLINE_RSFT:
+        advantages, returns = core_algos.compute_online_rsft_outcome_advantage(
             token_level_rewards=data.batch['token_level_rewards'],
             response_mask=data.batch['response_mask'],
             gamma=gamma)
@@ -430,12 +544,45 @@ class RayPPOTrainer(object):
         else:
             dataset_cls = RLHFDataset
         
-        self.train_dataset = dataset_cls(
-            data_files=self.config.data.train_files,
-            tokenizer=self.tokenizer,
-            processor=self.processor,
-            config=self.config.data,
-        )
+        # Check if we should use preprocessing script
+        preprocessing_script = self.config.data.get('preprocessing_script', None)
+        preprocessing_args = self.config.data.get('preprocessing_args', {})
+        
+        if preprocessing_script:
+            # Use preprocessing script to generate datasets
+            print(f"Using preprocessing script: {preprocessing_script}")
+            self.train_dataset = dataset_cls(
+                preprocessing_script=preprocessing_script,
+                preprocessing_args=preprocessing_args,
+                tokenizer=self.tokenizer,
+                processor=self.processor,
+                config=self.config.data,
+                is_train=True,
+            )
+            
+            self.val_dataset = dataset_cls(
+                preprocessing_script=preprocessing_script,
+                preprocessing_args=preprocessing_args,
+                tokenizer=self.tokenizer,
+                processor=self.processor,
+                config=self.config.data,
+                is_train=False,
+            )
+        else:
+            # Traditional file-based loading
+            self.train_dataset = dataset_cls(
+                data_files=self.config.data.train_files,
+                tokenizer=self.tokenizer,
+                processor=self.processor,
+                config=self.config.data,
+            )
+
+            self.val_dataset = dataset_cls(
+                data_files=self.config.data.val_files,
+                tokenizer=self.tokenizer,
+                processor=self.processor,
+                config=self.config.data,
+            )
 
         # use sampler for better ckpt resume
         if self.config.data.shuffle:
@@ -453,12 +600,6 @@ class RayPPOTrainer(object):
                                                    collate_fn=collate_fn,
                                                    sampler=sampler)
 
-        self.val_dataset = dataset_cls(
-            data_files=self.config.data.val_files,
-            tokenizer=self.tokenizer,
-            processor=self.processor,
-            config=self.config.data,
-        )
         self.val_dataloader = StatefulDataLoader(
             dataset=self.val_dataset,
             # Validation datasets are sent to inference engines as a whole batch,
@@ -615,7 +756,16 @@ class RayPPOTrainer(object):
 
     def init_workers(self):
         """Init resource pool and worker group"""
-        self.resource_pool_manager.create_resource_pool()
+        # Get waiting parameters from config
+        wait_for_resources = self.config.trainer.get('wait_for_resources', True)
+        max_wait_time = self.config.trainer.get('max_wait_time', 172800)  # 48 hours default
+        check_interval = self.config.trainer.get('resource_check_interval', None)  # Random 3-5 minutes default
+        
+        self.resource_pool_manager.create_resource_pool(
+            wait_for_resources=wait_for_resources,
+            max_wait_time=max_wait_time,
+            check_interval=check_interval
+        )
 
         self.resource_pool_to_cls = {pool: {} for pool in self.resource_pool_manager.resource_pool_dict.values()}
 
