@@ -152,9 +152,11 @@ def process_mbxp_data(instruct_prompt=True, py_only=False, save_parquet=False, l
     mbxp_val_data_source = "JetBrains-Research/mbxp-aligned-val"
 
     # The train dataset will only have Python
+    instruct_prompt = True
 
     # The OOD lang dataset will have the train split of all languages except Python
     # The test split will have all languages
+    print(f"{instruct_prompt=}")
 
     excluded_langs = {"csharp", "go", "scala", "ruby", "kotlin", "javascript", "php"}
 

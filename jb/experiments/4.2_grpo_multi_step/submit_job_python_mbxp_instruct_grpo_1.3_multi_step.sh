@@ -1,0 +1,44 @@
+#!/bin/bash
+# Experiment to train using a unit test reward on the mbpp-c dataset and test on both humaneval and the mbpp-c test set
+
+ray job submit --address="http://127.0.0.1:8266" \
+    --runtime-env=jb/verl/trainer/runtime_env_jb.yaml \
+    -- \
+    python3 -m verl.trainer.main_ppo \
+    --config-name="ppo_trainer_jb" \
+    --config-path="../../jb/verl/trainer/config" \
+    trainer.n_gpus_per_node=8 \
+    trainer.nnodes=1 \
+    +trainer.wait_for_resources=true \
+    +data.preprocessing_script=jb/verl/data_preprocess/python_mbxp.py \
+    +data.preprocessing_args.instruct_prompt=true \
+    +data.preprocessing_args.py_only=true \
+    data.train_batch_size=64 \
+    data.max_prompt_length=6200 \
+    data.max_response_length=7800 \
+    actor_rollout_ref.rollout.max_num_batched_tokens=16000 \
+    algorithm.adv_estimator=grpo \
+    reward_model.reward_manager=prime_with_multi_eval \
+    custom_reward_function.path=jb/verl/utils/reward_score/python/python_test_reward.py \
+    custom_reward_function.name=compute_score_from_python_tests \
+    actor_rollout_ref.model.path=deepseek-ai/deepseek-coder-1.3b-instruct \
+    actor_rollout_ref.actor.optim.lr=1e-6 \
+    actor_rollout_ref.actor.ppo_mini_batch_size=64 \
+    actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=4 \
+    actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=8 \
+    actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
+    actor_rollout_ref.rollout.gpu_memory_utilization=0.8 \
+    actor_rollout_ref.rollout.n=4 \
+    actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=4 \
+    actor_rollout_ref.actor.ppo_epochs=4 \
+    algorithm.kl_ctrl.kl_coef=0.001 \
+    trainer.log_val_generations=10000 \
+    trainer.logger=['wandb'] \
+    trainer.project_name=rl_verl \
+    trainer.experiment_name=python_mbxp_instruct_grpo_1.3b_1e-6_multi_step \
+    trainer.val_before_train=True \
+    trainer.use_custom_eval=True \
+    trainer.default_hdfs_dir=null \
+    trainer.save_freq=0 \
+    trainer.test_freq=40 \
+    trainer.total_epochs=32 2>&1 | tee verl_demo.log
