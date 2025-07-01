@@ -19,7 +19,7 @@ def mbxp_score(reward_inputs: List[RewardInput]) -> List[RewardOutput]:
     unique_languages = set([input_data.extra_info['language'] for input_data in reward_inputs])
     unique_splits = set([input_data.extra_info['split'] for input_data in reward_inputs])
 
-    assert unique_splits == {"train", "test"}
+    assert unique_splits == {"train", "test"} or unique_splits == {"train", "test", "val"}
 
     log_stats = {"score": 0.0}  # Initialize with a score key to avoid assertion errors
 

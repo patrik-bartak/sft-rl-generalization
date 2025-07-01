@@ -169,6 +169,37 @@ def process_mbxp_data(instruct_prompt=True, py_only=False, save_parquet=False, l
     if py_only:
         mbxp_train_dataset = mbxp_train_dataset.filter(lambda x: x["language"] == "python")
         mbxp_test_dataset = mbxp_test_dataset.filter(lambda x: x["language"] == "python")
+    
+
+    # # Inital test dataset length
+    # test_dataset_initial_length = len(mbxp_test_dataset)
+    
+    # # Use validation dataset for checkpoint selection
+    # val100 = True
+    # val_sampling_dataset = None
+    # if val100:
+    #     # Take the sampling dataset, which includes a language and split column, and filter it so that it contains 100 samples on Python only
+    #     val_sampling_dataset = mbxp_test_dataset.filter(
+    #         lambda x: x["language"] == "python"
+    #     ).select(range(100))
+
+    #     # Assign "val" to the split field for every sample
+    #     val_sampling_dataset = val_sampling_dataset.map(
+    #         lambda x: {**x, "split": "val"}
+    #     )
+
+    #     # Extract task_ids more directly
+    #     val_task_ids = set([example["task_id"] for example in val_sampling_dataset])
+
+    #     # Filter out those task_ids
+    #     mbxp_test_dataset = mbxp_test_dataset.filter(
+    #         lambda x: x["task_id"] not in val_task_ids
+    #     )
+
+    # print(f"Dataset splits - Train: {len(mbxp_train_dataset)}, Test: {len(mbxp_test_dataset)}, Val Sampling: {len(val_sampling_dataset)}")
+    # print(f"Test sampling dataset: {len(mbxp_test_dataset)} + {len(val_sampling_dataset)} should be equal to initial length: {test_dataset_initial_length}")
+    # assert len(mbxp_test_dataset) + len(val_sampling_dataset) == test_dataset_initial_length, f"Got {len(mbxp_test_dataset)} + {len(val_sampling_dataset)} examples for test sampling dataset, expected {test_dataset_initial_length}"
+    
 
     lang_splits = {row["language"] for row in mbxp_train_dataset}
 
@@ -176,6 +207,7 @@ def process_mbxp_data(instruct_prompt=True, py_only=False, save_parquet=False, l
     mbxp_python_train_dataset = mbxp_train_dataset.filter(lambda x: x["language"] == "python")
     mbxp_ood_lang_train_dataset = mbxp_train_dataset
     mbxp_ood_lang_test_dataset = mbxp_test_dataset
+    # mbxp_ood_lang_val_dataset = val_sampling_dataset
 
     print("Languages in the dataset:", lang_splits)
     print("Features in the dataset:", mbxp_train_dataset.features)
@@ -215,17 +247,20 @@ def process_mbxp_data(instruct_prompt=True, py_only=False, save_parquet=False, l
     mbxp_python_train_dataset = mbxp_python_train_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
     mbxp_ood_lang_train_dataset = mbxp_ood_lang_train_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
     mbxp_ood_lang_test_dataset = mbxp_ood_lang_test_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
-    
+    # mbxp_ood_lang_val_dataset = mbxp_ood_lang_val_dataset.map(fix_mbxp_prompt, load_from_cache_file=False, keep_in_memory=True)
+
     mbxp_python_train_dataset = mbxp_python_train_dataset.map(function=make_mbxp_map_fn(mbxp_data_source), with_indices=True, remove_columns=mbxp_python_train_dataset.column_names)
     mbxp_ood_lang_train_dataset = mbxp_ood_lang_train_dataset.map(function=make_mbxp_map_fn(mbxp_val_data_source), with_indices=True, remove_columns=mbxp_ood_lang_train_dataset.column_names)
     mbxp_ood_lang_test_dataset = mbxp_ood_lang_test_dataset.map(function=make_mbxp_map_fn(mbxp_val_data_source), with_indices=True, remove_columns=mbxp_ood_lang_test_dataset.column_names)
-
+    # mbxp_ood_lang_val_dataset = mbxp_ood_lang_val_dataset.map(function=make_mbxp_map_fn(mbxp_val_data_source), with_indices=True, remove_columns=mbxp_ood_lang_val_dataset.column_names)
+    
     # Concatenate the two datasets after mapping and adding metadata
     train_dataset = mbxp_python_train_dataset
+    # test_dataset = datasets.concatenate_datasets([mbxp_ood_lang_train_dataset, mbxp_ood_lang_test_dataset, mbxp_ood_lang_val_dataset])
     test_dataset = datasets.concatenate_datasets([mbxp_ood_lang_train_dataset, mbxp_ood_lang_test_dataset])
-
-    test_dataset = filter_to_val100(test_dataset)
     
+    print(f"Unique splits in test dataset: {set(row['extra_info']['split'] for row in test_dataset)}")
+
     ds = test_dataset
     
     langs = set(row['language'] for row in ds['extra_info'])
