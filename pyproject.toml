@@ -35,7 +35,7 @@ transformers = "*"
 wandb = "*"
 
 # Optional for vllm
-tensordict = { version = "<=0.6.2", optional = true }
+tensordict = { version = "<=0.10.0", optional = true }
 vllm = { version = "*", optional = true }
 
 # Optional for mxeval
